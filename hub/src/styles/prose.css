@@ -13,25 +13,24 @@
   font-variant-numeric: lining-nums;
   overflow-wrap: break-word;
 }
-html[lang='fa'] .prose { font-size: 1.12rem; line-height: 2.05; font-feature-settings: 'ss01' 0; }
+html[lang='fa'] .prose { font-size: 1.1rem; line-height: 2.1; }
 
 .prose > * + * { margin-block-start: 1.15em; }
 
 /* ---- headings ---- */
 .prose h2, .prose h3 {
   font-family: var(--font-display);
-  font-optical-sizing: auto;
-  font-weight: 500;
-  letter-spacing: -0.01em;
+  font-weight: 600;
+  letter-spacing: -0.025em;
   text-wrap: balance;
   scroll-margin-top: calc(var(--bar) + 1.5rem);
 }
-.prose h2 { font-size: clamp(1.75rem, 3vw, 2.15rem); line-height: 1.12; margin-block-start: 2.2em; }
-.prose h3 { font-size: 1.38rem; font-style: italic; line-height: 1.25; margin-block-start: 1.9em; }
+.prose h2 { font-size: clamp(1.6rem, 2.6vw, 1.95rem); line-height: 1.15; margin-block-start: 2.2em; }
+.prose h3 { font-size: 1.25rem; line-height: 1.3; margin-block-start: 1.9em; }
 .prose h2 + *, .prose h3 + * { margin-block-start: 0.7em; }
-html[lang='fa'] .prose h2, html[lang='fa'] .prose h3 { font-family: var(--font-display-fa); letter-spacing: 0; }
-html[lang='fa'] .prose h2 { font-size: clamp(1.85rem, 3.2vw, 2.3rem); font-weight: 700; line-height: 1.7; margin-block-start: 1.7em; }
-html[lang='fa'] .prose h3 { font-size: 1.5rem; font-style: normal; font-weight: 700; line-height: 1.75; }
+html[lang='fa'] .prose h2, html[lang='fa'] .prose h3 { letter-spacing: 0; font-weight: 700; }
+html[lang='fa'] .prose h2 { font-size: clamp(1.6rem, 2.7vw, 2rem); line-height: 1.7; margin-block-start: 1.8em; }
+html[lang='fa'] .prose h3 { font-size: 1.3rem; line-height: 1.75; }
 
 /* ---- links ---- */
 .prose a {
@@ -49,9 +48,9 @@ html[lang='fa'] .prose a { text-underline-offset: 0.35em; }
 
 /* ---- emphasis ---- */
 .prose strong { font-weight: 650; }
-.prose em, .prose i { font-style: italic; }
-html[lang='fa'] .prose em { font-style: normal; font-weight: 600; }
-.prose i[lang='la'] { font-family: var(--font-display); letter-spacing: 0.005em; }
+/* The text face has no italic: emphasis and titles borrow the plate's. */
+.prose em, .prose i { font-family: var(--font-plate); font-style: italic; font-optical-sizing: auto; font-size: 1.06em; letter-spacing: 0.005em; }
+html[lang='fa'] .prose em { font-family: inherit; font-style: normal; font-size: inherit; font-weight: 600; }
 
 /* ---- lists ---- */
 .prose ul, .prose ol { padding-inline-start: 1.35em; }
@@ -59,7 +58,7 @@ html[lang='fa'] .prose em { font-style: normal; font-weight: 600; }
 .prose li::marker { color: var(--muted); }
 .prose ul > li::marker { content: '–  '; }
 html[lang='fa'] .prose ul > li::marker { content: '•  '; }
-.prose ol > li::marker { font-variant-numeric: tabular-nums; }
+.prose ol > li::marker { font-variant-numeric: lining-nums; }
 .prose li > ul, .prose li > ol { margin-block-start: 0.45em; }
 
 /* ---- quotation: set larger, in the display face, hung from a rule ---- */
@@ -67,14 +66,14 @@ html[lang='fa'] .prose ul > li::marker { content: '•  '; }
   margin-inline: 0;
   padding-inline-start: 1.3rem;
   border-inline-start: 1px solid var(--fg);
-  font-family: var(--font-display);
+  font-family: var(--font-plate);
   font-optical-sizing: auto;
   font-style: italic;
-  font-size: 1.32rem;
+  font-size: 1.36rem;
   line-height: 1.45;
 }
 .prose blockquote > * + * { margin-block-start: 0.6em; }
-html[lang='fa'] .prose blockquote { font-family: var(--font-display-fa); font-style: normal; font-size: 1.38rem; line-height: 1.95; }
+html[lang='fa'] .prose blockquote { font-family: var(--font-sans); font-style: normal; font-weight: 300; font-size: 1.3rem; line-height: 2; }
 
 /* ---- table: hairlines only ---- */
 .prose table {
@@ -82,7 +81,7 @@ html[lang='fa'] .prose blockquote { font-family: var(--font-display-fa); font-st
   border-collapse: collapse;
   font-size: 0.94rem;
   line-height: 1.45;
-  font-variant-numeric: tabular-nums lining-nums;
+  font-variant-numeric: lining-nums;
 }
 html[lang='fa'] .prose table { line-height: 1.8; }
 .prose thead th {
@@ -143,7 +142,7 @@ html[lang='fa'] .prose .footnotes { font-size: 0.96rem; line-height: 2; }
   line-height: 1.4; margin: 0 0 0.8rem; color: var(--muted);
   position: static; width: auto; height: auto; clip: auto; clip-path: none; overflow: visible; white-space: normal;
 }
-html[lang='fa'] .prose .footnotes h2 { font-family: var(--font-body-fa); font-size: 0.92rem; letter-spacing: 0; font-weight: 500; line-height: 1.8; }
+html[lang='fa'] .prose .footnotes h2 { font-size: 0.92rem; letter-spacing: 0; font-weight: 500; line-height: 1.8; }
 .prose .footnotes ol { padding-inline-start: 1.2em; }
 .prose .footnotes li::marker { color: var(--muted); }
 .prose .footnotes a { color: var(--muted); }

@@ -101,25 +101,26 @@ const drawing = toSvgString(elbowFigure(resolve({ load: 5, flexion: 90 }), { wor
 </script>
 
 <style>
-  .grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 3rem clamp(2rem, 6vw, 6rem); align-items: center; }
+  .grid { display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr); gap: 3rem clamp(2rem, 5vw, 5rem); align-items: center; }
   .words { display: grid; gap: 1.4rem; justify-items: start; }
   .words .lede { color: var(--fg); }
 
-  .bench { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 1.5rem 2rem; align-items: center; padding: clamp(1.4rem, 3vw, 2.6rem); border: 1.5px solid var(--ink); border-radius: 6px; }
-  .arm { grid-row: span 2; width: 100%; height: auto; max-width: 26rem; justify-self: center; }
+  /* The drawing is the subject; the numbers stand beside it, the two sliders under them. */
+  .bench { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(11rem, 0.75fr); gap: 1.8rem clamp(1.5rem, 3vw, 3rem); align-items: center; }
+  .arm { grid-row: span 2; width: 100%; height: auto; max-width: 30rem; justify-self: center; }
 
-  .read { display: grid; gap: 0.5rem; align-content: center; }
+  .read { display: grid; gap: 0.35rem; align-content: end; align-self: end; }
   .label { display: block; font-size: 0.88rem; font-weight: 600; }
-  .big .num { font-size: clamp(3.4rem, 7vw, 6rem); line-height: 1; display: inline-block; min-width: 3ch; font-variant-numeric: tabular-nums lining-nums; }
-  :global(html[lang='fa']) .big .num { line-height: 1.2; }
+  .big .num { font-size: clamp(3.4rem, 6.4vw, 5.6rem); line-height: 1; display: inline-block; letter-spacing: -0.04em; font-variant-numeric: lining-nums; }
+  :global(html[lang='fa']) .big .num { line-height: 1.25; letter-spacing: 0; }
   .big .unit { font-weight: 600; margin-inline-start: 0.4rem; }
   .ratio { font-weight: 600; min-height: 1.6em; }
-  .small { margin-top: 0.6rem; padding-top: 0.8rem; border-top: 1px solid var(--line); }
-  .small .num { font-size: 1.5rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .small { margin-top: 0.5rem; padding-top: 0.8rem; border-top: 1px solid var(--line); }
+  .small .num { font-size: 1.4rem; font-weight: 600; font-variant-numeric: lining-nums; }
 
-  .knobs { display: grid; gap: 1.1rem; }
+  .knobs { display: grid; gap: 1.1rem; align-self: start; }
   .knobs label { display: grid; grid-template-columns: 1fr auto auto; gap: 0.1rem 0.35rem; align-items: baseline; font-size: 0.92rem; font-weight: 600; }
-  .knobs output { font-variant-numeric: tabular-nums; }
+  .knobs output { font-variant-numeric: lining-nums; }
   .knobs .deg { grid-column: span 2; }
   .knobs .u { font-weight: 500; }
   .knobs input { grid-column: 1 / -1; width: 100%; margin: 0.5rem 0 0; appearance: none; -webkit-appearance: none; height: 1.6rem; background: transparent; cursor: pointer; }
@@ -131,5 +132,9 @@ const drawing = toSvgString(elbowFigure(resolve({ load: 5, flexion: 90 }), { wor
   .note { grid-column: 1 / -1; font-size: 0.82rem; color: var(--muted); border-top: 1px solid var(--line); padding-top: 1rem; }
 
   @media (max-width: 980px) { .grid { grid-template-columns: 1fr; } }
-  @media (max-width: 560px) { .bench { grid-template-columns: 1fr; } .arm { grid-row: auto; max-width: 20rem; margin-inline: auto; } }
+  @media (max-width: 560px) {
+    .bench { grid-template-columns: 1fr; gap: 1.2rem; }
+    .arm { grid-row: auto; max-width: 21rem; margin-inline: auto; }
+    .read { align-self: auto; }
+  }
 </style>

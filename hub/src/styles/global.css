@@ -18,10 +18,12 @@
   --peridot: #bfd94a;
   --peridot-ink: #566a0e;
 
-  --font-display: 'Bodoni Moda Variable', 'Bodoni MT', Didot, 'Times New Roman', serif;
-  --font-body: 'Hanken Grotesk Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --font-display-fa: 'Amiri', 'Vazirmatn Variable', Tahoma, serif;
-  --font-body-fa: 'Vazirmatn Variable', Tahoma, sans-serif;
+  /* One family for all three languages. The serif italic is kept for one job:
+     Latin anatomical names and symbols, set the way an atlas plate sets them. */
+  --font-sans: 'Estedad Variable', system-ui, -apple-system, 'Segoe UI', Tahoma, sans-serif;
+  --font-display: var(--font-sans);
+  --font-body: var(--font-sans);
+  --font-plate: 'Bodoni Moda Variable', 'Bodoni MT', Didot, 'Times New Roman', serif;
 
   --wrap: 78rem;
   --gutter: clamp(1.25rem, 4vw, 3.5rem);
@@ -65,12 +67,12 @@ body {
   margin: 0;
   font-family: var(--font-body);
   font-size: 1.0625rem;
-  line-height: 1.6;
+  line-height: 1.65;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   overflow-x: clip;
 }
-html[lang='fa'] body { font-family: var(--font-body-fa); line-height: 1.9; }
+html[lang='fa'] body { line-height: 1.95; }
 
 h1, h2, h3, h4, p, figure, ul, ol { margin: 0; }
 ul[role='list'], ol[role='list'] { list-style: none; padding: 0; }
@@ -84,40 +86,48 @@ button, input, select { font: inherit; color: inherit; }
 /* ---- type ---- */
 .display {
   font-family: var(--font-display);
-  font-optical-sizing: auto;
-  font-weight: 500;
-  line-height: 0.95;
-  letter-spacing: -0.02em;
+  font-weight: 300;
+  line-height: 1;
+  letter-spacing: -0.035em;
   text-wrap: balance;
 }
-html[lang='fa'] .display {
-  font-family: var(--font-display-fa);
-  font-weight: 400;
-  line-height: 1.35;
-  letter-spacing: 0;
-}
-.h1 { font-size: clamp(2.6rem, 6.4vw, 5.4rem); }
-.h2 { font-size: clamp(2.1rem, 4.6vw, 3.9rem); }
-.h3 { font-size: clamp(1.5rem, 2.4vw, 2rem); }
-html[lang='fa'] .h1 { font-size: clamp(2.8rem, 6.8vw, 5.8rem); }
-html[lang='fa'] .h2 { font-size: clamp(2.3rem, 4.9vw, 4.2rem); }
-html[lang='fa'] .h3 { font-size: clamp(1.6rem, 2.6vw, 2.2rem); }
+html[lang='fa'] .display { font-weight: 350; line-height: 1.35; letter-spacing: 0; }
+.h1 { font-size: clamp(2.5rem, 6vw, 5rem); }
+.h2 { font-size: clamp(2rem, 4.2vw, 3.4rem); }
+.h3 { font-size: clamp(1.35rem, 2vw, 1.7rem); font-weight: 500; letter-spacing: -0.02em; line-height: 1.2; }
+html[lang='fa'] .h3 { font-weight: 600; line-height: 1.6; }
 
-/* Latin anatomical names, set the way an atlas plate sets them. */
-.latin { font-family: var(--font-display); font-style: italic; font-optical-sizing: auto; letter-spacing: 0.005em; }
+/* Latin anatomical names and symbols, set the way an atlas plate sets them. */
+.latin { font-family: var(--font-plate); font-style: italic; font-optical-sizing: auto; font-weight: 400; letter-spacing: 0.005em; }
+/* A line in the plate's voice. Persian has no italic, so there it stays upright. */
+.aside { font-family: var(--font-plate); font-style: italic; font-optical-sizing: auto; font-weight: 400; letter-spacing: 0; }
+html[lang='fa'] .aside { font-family: var(--font-sans); font-style: normal; font-weight: 400; }
 
 .eyebrow {
-  font-size: 0.78rem; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; color: var(--muted);
+  font-size: 0.76rem; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; color: var(--muted);
 }
-html[lang='fa'] .eyebrow { font-size: 0.95rem; letter-spacing: 0; font-weight: 500; }
+html[lang='fa'] .eyebrow { font-size: 0.9rem; letter-spacing: 0; font-weight: 500; }
 
-.lede { font-size: clamp(1.1rem, 1.5vw, 1.3rem); line-height: 1.55; color: var(--muted); text-wrap: pretty; max-width: 36rem; }
-html[lang='fa'] .lede { line-height: 1.95; }
-.num { font-variant-numeric: tabular-nums lining-nums; }
+.lede { font-size: clamp(1.08rem, 1.4vw, 1.25rem); line-height: 1.6; color: var(--muted); text-wrap: pretty; max-width: 36rem; }
+html[lang='fa'] .lede { line-height: 2; }
+/* Proportional figures: this face's tabular ones are set too wide to read as a number. */
+.num { font-variant-numeric: lining-nums; }
 
 /* ---- layout ---- */
 .wrap { width: min(100% - 2 * var(--gutter), var(--wrap)); margin-inline: auto; }
 .section { padding-block: clamp(4.5rem, 11vw, 9rem); }
+
+/* ---- the living ground (src/site/ground.ts) ----
+   A canvas fixed to the window and clipped to its surface: the pattern stands
+   still while the page scrolls over it. Without it the surface colour remains. */
+.has-ground { isolation: isolate; }
+.ground { position: absolute; inset: 0; z-index: -1; pointer-events: none; clip: rect(0, auto, auto, 0); clip-path: inset(0); }
+.ground canvas {
+  position: fixed; inset: 0 auto auto 0; width: 100%; max-width: none; height: 100vh; height: 100lvh;
+  opacity: 0; transition: opacity 1.6s var(--ease);
+}
+.ground-on .ground canvas { opacity: 1; }
+@media print { .ground { display: none; } }
 
 /* ---- controls ---- */
 .btn {

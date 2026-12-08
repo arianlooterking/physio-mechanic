@@ -1,10 +1,6 @@
 ---
-import '@fontsource-variable/bodoni-moda/opsz.css';
+import '@fontsource-variable/estedad/wght.css';
 import '@fontsource-variable/bodoni-moda/opsz-italic.css';
-import '@fontsource-variable/hanken-grotesk/wght.css';
-import '@fontsource/amiri/arabic-400.css';
-import '@fontsource/amiri/arabic-700.css';
-import '@fontsource-variable/vazirmatn/wght.css';
 import '../styles/global.css';
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
@@ -53,6 +49,7 @@ const desc = description ?? d.site.description;
     </main>
     {!bare && <Footer lang={lang} path={path} />}
     <script>
+      import '../site/ground';
       // Reveal on first sight.
       const items = document.querySelectorAll<HTMLElement>('.reveal');
       if ('IntersectionObserver' in window) {

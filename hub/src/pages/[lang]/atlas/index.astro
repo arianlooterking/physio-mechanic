@@ -8,6 +8,7 @@ import { LANG_CODES, type Lang } from '../../../i18n/langs';
 import { fill, href, num } from '../../../i18n';
 import { atlas } from '../../../i18n/dict/atlas';
 import { common } from '../../../i18n/dict/common';
+import { OPENING } from '../../../atlas/hash';
 import manifest from '../../../../public/atlas/atlas.json';
 
 export function getStaticPaths() {
@@ -17,6 +18,7 @@ const lang = Astro.params.lang as Lang;
 const d = atlas[lang];
 const c = common[lang];
 const LAYERS = ['muscle', 'nerve', 'bone'] as const;
+const opening: readonly string[] = OPENING;
 const count = (id: string) => manifest.layers.find((l) => l.id === id)!.parts;
 const total = manifest.parts.length;
 
@@ -55,7 +57,7 @@ const words = {
       <div class="layers" role="group" aria-labelledby="atlas-layers">
         <p class="eyebrow" id="atlas-layers">{d.layers.title}</p>
         {LAYERS.map((id) => (
-          <button type="button" role="switch" aria-checked="true" data-layer={id}>
+          <button type="button" role="switch" aria-checked={opening.includes(id) ? 'true' : 'false'} data-layer={id}>
             <span class={`swatch ${id}`}></span>
             <span class="name display">{d.layers[id]}</span>
             <span class="count num">{num(lang, count(id))}</span>
@@ -144,6 +146,8 @@ const words = {
     /* The panels keep to the same measure as the bar above them; the body itself runs to the edges. */
     --edge: max(var(--gutter), (100% - 96rem) / 2);
     padding: calc(var(--bar) + 1.2rem) var(--edge) 0;
+    /* Thin enough to let the ground through, dense enough to read over a muscle. */
+    --scrim: color-mix(in srgb, var(--night) 76%, transparent);
   }
   .atlas [hidden] { display: none !important; }
   .atlas .view { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; opacity: 0; transition: opacity 1.2s var(--ease); outline-offset: -6px; cursor: grab; }
@@ -151,12 +155,12 @@ const words = {
   .atlas.is-live .view { opacity: 1; }
 
   /* Where words lie over the stage, the body fades into the ground so that they stay readable. */
-  .atlas::before { content: ''; position: absolute; inset: 0 0 auto; height: calc(var(--bar) + 2.5rem); z-index: 1; pointer-events: none; background: linear-gradient(var(--night) 30%, transparent); }
+  .atlas::before { content: ''; position: absolute; inset: 0 0 auto; height: calc(var(--bar) + 2.5rem); z-index: 1; pointer-events: none; background: linear-gradient(var(--scrim) 30%, transparent); }
   .atlas .panel::before, .atlas .plate::before { content: ''; position: absolute; z-index: -1; pointer-events: none; }
-  .atlas .panel::before { inset-block: -6rem 0; inset-inline: -100vw -7rem; background: linear-gradient(to right, var(--night) calc(100% - 8rem), transparent); }
-  [dir='rtl'] .atlas .panel::before { background: linear-gradient(to left, var(--night) calc(100% - 8rem), transparent); }
-  .atlas .plate::before { inset-block: -4rem 0; inset-inline: -4rem -6rem; background: radial-gradient(130% 120% at 100% 100%, var(--night) 52%, transparent 78%); }
-  [dir='rtl'] .atlas .plate::before { background: radial-gradient(130% 120% at 0% 100%, var(--night) 52%, transparent 78%); }
+  .atlas .panel::before { inset-block: -6rem 0; inset-inline: -100vw -7rem; background: linear-gradient(to right, var(--scrim) 45%, transparent); }
+  [dir='rtl'] .atlas .panel::before { background: linear-gradient(to left, var(--scrim) 45%, transparent); }
+  .atlas .plate::before { inset-block: -4rem 0; inset-inline: -4rem -6rem; background: radial-gradient(130% 120% at 100% 100%, var(--scrim) 40%, transparent 78%); }
+  [dir='rtl'] .atlas .plate::before { background: radial-gradient(130% 120% at 0% 100%, var(--scrim) 40%, transparent 78%); }
 
   .atlas .swatch { flex: none; width: 0.7rem; height: 0.7rem; border-radius: 50%; border: 1px solid transparent; }
   .atlas .swatch.muscle { background: var(--madder); border-color: color-mix(in srgb, var(--ivory) 40%, transparent); }
@@ -210,8 +214,8 @@ const words = {
     appearance: none; background: none; border: 0; border-bottom: 1px solid var(--line); padding: 0.55rem 0; cursor: pointer; color: var(--ivory);
     display: flex; align-items: center; gap: 0.8rem; text-align: start; transition: color 0.25s;
   }
-  .atlas .layers .name { flex: 1; font-size: 1.75rem; line-height: 1.1; transition: opacity 0.25s; }
-  html[lang='fa'] .atlas .layers .name { font-size: 1.9rem; line-height: 1.5; }
+  .atlas .layers .name { flex: 1; font-size: 1.55rem; line-height: 1.15; transition: opacity 0.25s; }
+  html[lang='fa'] .atlas .layers .name { font-size: 1.5rem; line-height: 1.6; }
   .atlas .layers .count { color: var(--muted); font-size: 0.9rem; }
   .atlas .layers .swatch { transition: background 0.25s, border-color 0.25s; }
   .atlas .layers button[aria-checked='false'] .swatch { background: transparent; border-color: var(--muted); }
@@ -232,7 +236,7 @@ const words = {
   .atlas .plate .ask::after { content: '·'; margin-inline-start: 0.6rem; color: var(--muted); }
   .atlas .plate .name { font-size: clamp(1.9rem, 2.7vw, 2.8rem); line-height: 1.02; overflow-wrap: anywhere; }
   html[lang='fa'] .atlas .plate .name { line-height: 1.45; }
-  .atlas .plate .name.latin, html[lang='fa'] .atlas .plate .name.latin { font-family: var(--font-display); font-style: italic; font-weight: 500; line-height: 1.06; letter-spacing: -0.01em; }
+  .atlas .plate .name.latin, html[lang='fa'] .atlas .plate .name.latin { font-family: var(--font-plate); font-style: italic; font-weight: 500; line-height: 1.06; letter-spacing: -0.01em; }
   /* A Latin name on a Persian page reads left to right but keeps to the plate's own edge. */
   [dir='rtl'] .atlas .plate .name.latin, [dir='rtl'] .atlas .plate .english { text-align: right; }
   .atlas .plate .english { font-size: 1.2rem; color: var(--muted); margin-top: 0.45rem; line-height: 1.25; }
@@ -264,7 +268,7 @@ const words = {
   html[lang='fa'] .atlas .tip { font-size: 0.92rem; line-height: 1.7; }
 
   /* ---- foot: sources and reset ---- */
-  .atlas .foot { grid-area: foot; position: relative; z-index: 2; display: flex; align-items: baseline; justify-content: space-between; gap: 1.5rem; padding-block: 0.7rem 0.9rem; border-top: 1px solid var(--line); background: var(--night); box-shadow: 0 0 0 100vmax var(--night); clip-path: inset(0 -100vmax); }
+  .atlas .foot { grid-area: foot; position: relative; z-index: 2; display: flex; align-items: baseline; justify-content: space-between; gap: 1.5rem; padding-block: 0.7rem 0.9rem; border-top: 1px solid var(--line); background: var(--scrim); box-shadow: 0 0 0 100vmax var(--scrim); clip-path: inset(0 -100vmax); }
   .atlas .credit { font-size: 0.8rem; color: var(--muted); }
   html[lang='fa'] .atlas .credit { font-size: 0.86rem; }
   .atlas .credit a { color: var(--ivory); text-underline-offset: 3px; }
@@ -302,7 +306,7 @@ const words = {
       padding: calc(var(--bar) + 0.2rem) 0 0;
     }
     .atlas .panel::before, .atlas .plate::before { content: none; }
-    .atlas .plate { align-self: start; padding: 0 var(--gutter) 1.6rem; background: linear-gradient(to bottom, var(--night) 72%, transparent); pointer-events: none; }
+    .atlas .plate { align-self: start; padding: 0 var(--gutter) 1.6rem; background: linear-gradient(to bottom, var(--scrim) 35%, transparent); pointer-events: none; }
     .atlas .plate > * > * { pointer-events: auto; }
     .atlas .plate .eyebrow { margin-bottom: 0.3rem; }
     .atlas .plate .name { font-size: clamp(1.5rem, 6.4vw, 2rem); }
@@ -316,7 +320,7 @@ const words = {
     .atlas .plate .verdict { margin-top: 0.4rem; min-height: 0; }
     .atlas .plate .score { margin-top: 0.3rem; min-height: 0; }
 
-    .atlas .foot { padding: 0.5rem var(--gutter); border-top: 0; background: linear-gradient(to top, var(--night), transparent); }
+    .atlas .foot { padding: 0.5rem var(--gutter); border-top: 0; background: linear-gradient(to top, var(--night), transparent); box-shadow: none; }
     .atlas .credit span { display: none; }
 
     .atlas .panel { gap: 0.7rem; padding: 0.2rem var(--gutter) calc(0.9rem + env(safe-area-inset-bottom)); background: var(--night); pointer-events: auto; display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: 'find test' 'hidden hidden' 'layers layers'; align-items: end; }

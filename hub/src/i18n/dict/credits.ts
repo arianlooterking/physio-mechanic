@@ -68,11 +68,9 @@ export const credits = defineDict({
     },
     type: {
       title: 'Typefaces',
-      intro: 'All four are under the SIL Open Font Licence 1.1 and are served from this site.',
-      bodoni: 'Latin headings',
-      hanken: 'Latin text',
-      amiri: 'Persian headings',
-      vazir: 'Persian text',
+      intro: 'Both are under the SIL Open Font Licence 1.1 and are served from this site.',
+      estedad: 'Headings and text, in all three languages',
+      bodoni: 'Latin anatomical names and symbols',
     },
     book: {
       title: 'Reference',
@@ -145,11 +143,9 @@ export const credits = defineDict({
     },
     type: {
       title: 'حروف‌نگاره‌ها',
-      intro: 'هر چهار قلم با مجوز SIL Open Font Licence 1.1 منتشر شده‌اند و از خود این سایت بارگذاری می‌شوند.',
-      bodoni: 'عنوان‌های لاتین',
-      hanken: 'متن لاتین',
-      amiri: 'عنوان‌های فارسی',
-      vazir: 'متن فارسی',
+      intro: 'هر دو قلم با مجوز SIL Open Font Licence 1.1 منتشر شده‌اند و از خود این سایت بارگذاری می‌شوند.',
+      estedad: 'عنوان‌ها و متن، در هر سه زبان',
+      bodoni: 'نام‌های لاتین آناتومی و نمادها',
     },
     book: {
       title: 'مرجع',
@@ -222,11 +218,9 @@ export const credits = defineDict({
     },
     type: {
       title: 'Yazı karakterleri',
-      intro: 'Dördü de SIL Open Font Licence 1.1 ile lisanslıdır ve bu sitenin kendisinden yüklenir.',
-      bodoni: 'Latin başlıklar',
-      hanken: 'Latin metin',
-      amiri: 'Farsça başlıklar',
-      vazir: 'Farsça metin',
+      intro: 'İkisi de SIL Open Font Licence 1.1 ile lisanslıdır ve bu sitenin kendisinden yüklenir.',
+      estedad: 'Üç dilde başlıklar ve metin',
+      bodoni: 'Latince anatomi adları ve semboller',
     },
     book: {
       title: 'Başvuru kaynağı',

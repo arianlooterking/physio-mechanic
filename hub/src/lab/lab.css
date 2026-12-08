@@ -19,7 +19,6 @@
 
 .ef { display: block; width: 100%; height: auto; overflow: visible; user-select: none; -webkit-user-select: none; }
 .ef text { font-family: var(--font-body); fill: var(--fg); paint-order: stroke; stroke: var(--ef-halo); stroke-width: 6px; stroke-linejoin: round; }
-html[lang='fa'] .ef text, html[lang='fa'] .ec text { font-family: var(--font-body-fa); }
 
 /* reference lines */
 .ef-ref line { stroke: color-mix(in srgb, var(--fg) 40%, transparent); stroke-width: 1; stroke-dasharray: 2 6; }
@@ -60,8 +59,9 @@ html[lang='fa'] .ef text, html[lang='fa'] .ec text { font-family: var(--font-bod
 .ef-f-forearm line { stroke: var(--ef-forearm); stroke-width: 3; } .ef-f-forearm polygon { fill: var(--ef-forearm); }
 
 /* letters and values */
-.ef-sym { font-family: var(--font-display) !important; font-style: italic; font-weight: 600; font-size: 32px; }
-.ef-val { font-size: 19px; font-weight: 600; font-variant-numeric: tabular-nums lining-nums; }
+/* The drawing is scaled down on the page, so the letters take the sturdy small-size cut of the face. */
+.ef-sym { font-family: var(--font-plate) !important; font-style: italic; font-weight: 600; font-size: 32px; font-optical-sizing: none; font-variation-settings: 'opsz' 9; }
+.ef-val { font-size: 19px; font-weight: 600; font-variant-numeric: lining-nums; }
 .ef .ef-c-muscle { fill: var(--ef-muscle-deep); }
 .ef .ef-c-joint { fill: var(--ef-joint); }
 .ef .ef-c-load { fill: var(--ef-load); }
@@ -77,7 +77,7 @@ html[lang='fa'] .ef text, html[lang='fa'] .ec text { font-family: var(--font-bod
 .ef-lg-sym { font-size: 26px; }
 .ef-lg-text { font-size: 18px; font-weight: 500; }
 .ef-scale { fill: none; stroke: var(--fg); stroke-width: 2; }
-.ef-scale-text { font-weight: 600; font-variant-numeric: tabular-nums; }
+.ef-scale-text { font-weight: 600; font-variant-numeric: lining-nums; }
 
 /* taking hold */
 .ef-grab { fill: transparent; stroke: none; cursor: grab; touch-action: none; pointer-events: all; }
@@ -112,7 +112,7 @@ html[lang='fa'] .ef text, html[lang='fa'] .ec text { font-family: var(--font-bod
 .ec text { font-family: var(--font-body); fill: var(--muted); }
 .ec-grid line { stroke: var(--line); stroke-width: 1; }
 .ec-grid line.ec-axis { stroke: var(--fg); stroke-width: 1.2; }
-.ec-tick { font-size: 17px; font-variant-numeric: tabular-nums lining-nums; }
+.ec-tick { font-size: 17px; font-variant-numeric: lining-nums; }
 .ec-title { font-size: 17px; font-weight: 600; fill: var(--fg) !important; }
 .ec-area { fill: color-mix(in srgb, var(--madder) 10%, transparent); }
 .ec-muscle { fill: none; stroke: var(--ef-muscle-deep); stroke-width: 3.5; stroke-linejoin: round; }
@@ -121,11 +121,11 @@ html[lang='fa'] .ef text, html[lang='fa'] .ec text { font-family: var(--font-bod
 .ec .ec-c-muscle { fill: var(--ef-muscle-deep); }
 .ec .ec-c-joint { fill: var(--ef-joint); }
 .ec-extreme { fill: var(--bg); stroke: var(--ef-muscle-deep); stroke-width: 2; }
-.ec-note { font-size: 16px; font-variant-numeric: tabular-nums; }
+.ec-note { font-size: 16px; font-variant-numeric: lining-nums; }
 .ec-now line { stroke: var(--fg); stroke-width: 1.2; }
 .ec-dot-muscle { fill: var(--ef-muscle-deep); stroke: var(--bg); stroke-width: 3; }
 .ec-dot-joint { fill: var(--ef-joint); stroke: var(--bg); stroke-width: 3; }
-.ec-now-text { font-size: 20px; font-weight: 700; fill: var(--fg) !important; font-variant-numeric: tabular-nums; paint-order: stroke; stroke: var(--bg); stroke-width: 6px; }
+.ec-now-text { font-size: 20px; font-weight: 700; fill: var(--fg) !important; font-variant-numeric: lining-nums; paint-order: stroke; stroke: var(--bg); stroke-width: 6px; }
 .ec.is-narrow .ec-tick, .ec.is-narrow .ec-note { font-size: 21px; }
 .ec.is-narrow .ec-title, .ec.is-narrow .ec-end { font-size: 22px; }
 .ec.is-narrow .ec-now-text { font-size: 25px; }

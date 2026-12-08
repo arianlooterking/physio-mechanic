@@ -68,10 +68,8 @@ const software = [
 ];
 
 const faces = [
+  { name: 'Estedad', by: 'Amin Abedi', role: d.type.estedad, cls: 'f-estedad' },
   { name: 'Bodoni Moda', by: 'Indestructible Type', role: d.type.bodoni, cls: 'f-bodoni' },
-  { name: 'Hanken Grotesk', by: 'Hanken Design Co.', role: d.type.hanken, cls: 'f-hanken' },
-  { name: 'Amiri', by: 'Khaled Hosny', role: d.type.amiri, cls: 'f-amiri' },
-  { name: 'Vazirmatn', by: 'Saber Rastikerdar', role: d.type.vazir, cls: 'f-vazir' },
 ];
 
 const UPSTREAM_Z = 'BodyParts3D - The Database Center for Life Science - CC-BY-SA 2.1 Japan';
@@ -256,7 +254,7 @@ const UPSTREAM_DUNDEE = 'Cranial Nerves and Foramina - by University of Dundee, 
   /* ---- sources, set like the key of an atlas plate ---- */
   .sources { display: grid; gap: clamp(2.5rem, 5vw, 3.5rem); }
   .src-name { font-size: clamp(1.9rem, 3.6vw, 3rem); line-height: 1.05; display: flex; align-items: center; gap: 0.9rem; }
-  :global(html[lang='fa']) .src-name { font-family: var(--font-display); font-weight: 500; letter-spacing: -0.01em; line-height: 1.2; }
+  :global(html[lang='fa']) .src-name { letter-spacing: -0.02em; line-height: 1.2; }
   .dots { display: inline-flex; gap: 0.25rem; }
   .dots i, .sw { display: inline-block; width: 0.6rem; height: 0.6rem; border-radius: 50%; flex: none; }
   .bone { background: var(--ivory); box-shadow: 0 0 0 1px color-mix(in srgb, var(--ink) 40%, transparent); }
@@ -303,18 +301,16 @@ const UPSTREAM_DUNDEE = 'Cranial Nerves and Foramina - by University of Dundee, 
   /* ---- software and typefaces ---- */
   .rows { border-top: 1px solid var(--line); }
   .rows li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr) auto; gap: 0.3rem 1.5rem; align-items: baseline; padding-block: 1rem; border-bottom: 1px solid var(--line); }
-  .r-name { font-family: var(--font-display); font-size: 1.5rem; line-height: 1.2; color: var(--fg); }
+  .r-name { font-size: 1.3rem; font-weight: 500; letter-spacing: -0.02em; line-height: 1.2; color: var(--fg); }
   .r-what { color: var(--muted); }
   .r-lic { font-size: 0.9rem; font-weight: 600; color: var(--fg); white-space: nowrap; }
   .faces .face { font-size: clamp(1.6rem, 2.6vw, 2.1rem); text-align: start; }
   :global([dir='rtl']) .faces .face { text-align: right; }
-  .f-bodoni { font-family: var(--font-display); font-weight: 500; }
-  .f-hanken { font-family: var(--font-body); font-weight: 500; letter-spacing: -0.01em; }
-  .f-amiri { font-family: 'Amiri', serif; font-weight: 400; }
-  .f-vazir { font-family: var(--font-body-fa); font-weight: 500; }
+  .f-estedad { font-weight: 300; }
+  .f-bodoni { font-family: var(--font-plate); font-style: italic; font-weight: 400; letter-spacing: 0; }
 
   .book { max-width: 40rem; margin-top: 0.8rem; font-size: 1.15rem; line-height: 1.55; text-align: left; }
-  .book i { font-family: var(--font-display); font-size: 1.08em; }
+  .book i { font-family: var(--font-plate); font-style: italic; font-size: 1.08em; }
   .use { font-size: clamp(1.6rem, 3vw, 2.4rem); line-height: 1.2; max-width: 30ch; text-wrap: balance; }
   :global(html[lang='fa']) .use { line-height: 1.7; }
 

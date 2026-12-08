@@ -1,0 +1,6 @@
+# The same bytes on every computer: Windows must not turn line ends into CRLF
+# (public/_headers and the tests read these files as they are).
+* text=auto eol=lf
+*.pzb binary
+*.woff2 binary
+*.png binary

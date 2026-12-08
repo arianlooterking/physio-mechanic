@@ -1,9 +1,5 @@
 ---
-import '@fontsource-variable/bodoni-moda/opsz.css';
-import '@fontsource/amiri/arabic-400.css';
-import '@fontsource/amiri/arabic-700.css';
-import '@fontsource-variable/hanken-grotesk/wght.css';
-import '@fontsource-variable/vazirmatn/wght.css';
+import '@fontsource-variable/estedad/wght.css';
 import '../styles/global.css';
 import { LANGS } from '../i18n/langs';
 import { common } from '../i18n/dict/common';
@@ -18,7 +14,7 @@ import { common } from '../i18n/dict/common';
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
   </head>
   <body class="night">
-    <main class="nf">
+    <main class="nf" data-ground="night">
       <p class="code display">404</p>
       {LANGS.map((l) => (
         <section lang={l.code} dir={l.dir}>
@@ -28,11 +24,13 @@ import { common } from '../i18n/dict/common';
         </section>
       ))}
     </main>
+    <script>
+      import '../site/ground';
+    </script>
     <style>
-      .nf { width: min(100% - 2.5rem, 40rem); margin: 0 auto; padding-block: 5rem; display: grid; gap: 1.8rem; }
+      .nf { width: min(100% - 2.5rem, 40rem); min-height: 100vh; margin: 0 auto; padding-block: 5rem; display: grid; gap: 1.8rem; align-content: center; }
       .code { font-size: clamp(5rem, 20vw, 11rem); color: var(--peridot); }
       section { border-top: 1px solid var(--line); padding-top: 1.3rem; }
-      section[lang='fa'] { font-family: var(--font-body-fa); }
       h1 { font-size: 1.4rem; font-weight: 600; }
       p { margin: 0.3rem 0 0.8rem; color: var(--muted); }
     </style>

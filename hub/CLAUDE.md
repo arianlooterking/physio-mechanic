@@ -38,9 +38,14 @@ Claude builds and maintains it.
 | Shared | `src/layouts/Base.astro`, `src/components/` | `dict/common.ts`, the list of tools on the desk in `src/site/site.ts` (`TOOLS`) |
 
 Design in one breath: the palette is the anatomist's colour code, which is also a Persian miniature's
-(lapis night, ivory bone, madder muscle, saffron nerve, one peridot accent); Bodoni Moda and Hanken Grotesk
-for Latin script, Amiri and Vazirmatn for Persian; the signature is the anatomical figure that is taken
-apart, muscle then nerve then bone, as the landing page scrolls.
+(lapis night, ivory bone, madder muscle, saffron nerve, one peridot accent); one typeface, Estedad, for all
+three languages, with Bodoni Moda italic kept for a single job, Latin anatomical names and symbols
+(`.latin`, `.aside`, `--font-plate`); the signature is the anatomical figure that is taken apart, muscle then
+nerve then bone, as the landing page scrolls. Behind every surface lies the living ground
+(`src/site/ground.ts`): slow fibres with an impulse running along a few of them, drawn by one small WebGL
+program into a window-fixed canvas clipped to each surface. A reading or working surface asks for less of it
+with `data-ground="quiet"`, or none with `data-ground="off"`. Estedad's tabular figures are too wide, so
+numbers are proportional (`.num`).
 
 ## Everyday jobs
 **Add a journal note.** Make `src/content/journal/<slug>/` and add `fa.md`, `tr.md`, `en.md` (a language
@@ -83,8 +88,11 @@ the 3D (SwiftShader).
 plain files.
 
 ## Deploy
-Cloudflare static assets, Worker name `physio-hub`: `npm run deploy` (verify, then `wrangler deploy`).
-**Not deployed yet**: it goes public only when Arian says so. Domain not chosen.
+Cloudflare static assets, Worker name `pourzebarjad` (address `https://pourzebarjad.don-aasd.workers.dev`):
+`npm run deploy` (verify, then `wrangler deploy`), run on Arian's computer where wrangler is signed in.
+Arian asked for the public link on 2026-12-08. Until Dr. Pourzebarjad has read the site, `public/_headers`
+sends `X-Robots-Tag: noindex` so that search engines leave it alone; remove that line when she approves.
+No domain of its own yet.
 
 ## Open questions for Arian and Dr. Pourzebarjad
 - The Persian spelling of her name on the site (now «لیلا پورزبرجد») and how she wants to be titled.

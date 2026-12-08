@@ -45,7 +45,7 @@ const key = [['muscle', 'M', d.legend.muscle], ['joint', 'J', d.legend.joint], [
 const limits = [d.explain.limits.others, d.explain.limits.cocontraction, d.explain.limits.movement, d.explain.limits.anatomy].map(leadSentence);
 ---
 <Base lang={lang} path="lab/elbow/" title={d.title} description={d.description} tone="paper">
-  <article class="paper">
+  <article class="paper" data-ground="quiet">
     <header class="head wrap">
       <div>
         <p class="eyebrow"><a class="crumb" href={href(lang, 'lab/')}>{d.crumb}</a></p>
@@ -199,7 +199,7 @@ const limits = [d.explain.limits.others, d.explain.limits.cocontraction, d.expla
   .panel { display: grid; gap: 2.2rem; position: sticky; top: 1.5rem; }
   .label { display: block; font-size: 0.9rem; font-weight: 600; }
   .big .figure { display: flex; align-items: baseline; gap: 0.5rem; }
-  .big .num { font-size: clamp(4rem, 8vw, 7rem); line-height: 1; color: var(--madder-deep); font-variant-numeric: tabular-nums lining-nums; }
+  .big .num { font-size: clamp(4rem, 8vw, 7rem); line-height: 1; color: var(--madder-deep); font-variant-numeric: lining-nums; }
   :global(html[lang='fa']) .big .num { line-height: 1.25; }
   .big .unit { font-weight: 600; }
   .ratio { font-weight: 600; margin-top: 0.4rem; text-wrap: pretty; }
@@ -252,23 +252,22 @@ const limits = [d.explain.limits.others, d.explain.limits.cocontraction, d.expla
   .limits li { padding-block: 0.2rem; }
 
   .eqs { display: grid; gap: 1.6rem; margin-block: 0.6rem; }
-  .eq { display: grid; gap: 0.35rem; padding-inline-start: 1.2rem; border-inline-start: 2px solid var(--fg); font-family: var(--font-display); font-size: clamp(1.15rem, 1.8vw, 1.4rem); line-height: 1.5; }
+  .eq { display: grid; gap: 0.35rem; padding-inline-start: 1.2rem; border-inline-start: 2px solid var(--fg); font-size: clamp(1.1rem, 1.6vw, 1.3rem); line-height: 1.6; }
   .eq p { font-variant-numeric: lining-nums; }
-  .eq var { font-style: italic; font-weight: 600; }
-  .eq sub { font-size: 0.65em; font-style: italic; }
+  .eq var { font-family: var(--font-plate); font-style: italic; font-weight: 600; font-size: 1.12em; }
+  .eq sub { font-family: var(--font-plate); font-size: 0.65em; font-style: italic; }
   .eq .op { margin-inline-end: 0.1em; }
   .eq .vec { position: relative; }
   .eq .vec::after { content: ''; position: absolute; left: 0.05em; right: 0; top: 0.05em; height: 1px; background: currentColor; }
-  .eq .sub { font-family: var(--font-body); font-size: 0.86em; color: var(--muted); }
-  .eq .res { font-family: var(--font-body); font-size: 0.86em; }
+  .eq .sub { font-size: 0.86em; color: var(--muted); }
+  .eq .res { font-size: 0.86em; }
   .eq .res strong { font-size: 1.15em; }
-  :global(html[lang='fa']) .eq .sub, :global(html[lang='fa']) .eq .res { font-family: var(--font-body-fa); }
-  .eq-name { font-family: var(--font-body); font-size: 0.8rem; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); text-align: start; }
-  :global(html[lang='fa']) .eq-name { font-family: var(--font-body-fa); font-size: 0.95rem; letter-spacing: 0; text-align: right; }
+  .eq-name { font-size: 0.8rem; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); text-align: start; }
+  :global(html[lang='fa']) .eq-name { font-size: 0.95rem; letter-spacing: 0; text-align: right; }
   .c-muscle { color: var(--madder-deep); }
   .c-joint { color: var(--lapis); }
   .where { font-size: 0.92rem; color: var(--muted); }
-  .text :global(var) { font-family: var(--font-display); font-style: italic; font-weight: 600; }
+  .text :global(var) { font-family: var(--font-plate); font-style: italic; font-weight: 600; font-size: 1.1em; }
 
   .source { display: grid; gap: 0.8rem; border-top: 1px solid var(--fg); padding-top: 1.6rem; font-size: 0.9rem; color: var(--muted); max-width: 60rem; }
   .source .eyebrow { margin-inline-end: 0.6rem; }

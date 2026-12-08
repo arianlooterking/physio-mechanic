@@ -108,7 +108,7 @@ const feed = href(lang, 'journal/feed.xml');
     padding-block: clamp(1.8rem, 3.6vw, 2.8rem); text-decoration: none; color: var(--fg);
   }
   .by-year .note a { grid-template-columns: 10rem minmax(0, 40rem) 1fr; }
-  .when { font-size: 0.88rem; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .when { font-size: 0.88rem; color: var(--muted); font-variant-numeric: lining-nums; white-space: nowrap; }
   .body { display: grid; gap: 0.75rem; }
   .name { font-size: clamp(2rem, 4.2vw, 3.4rem); line-height: 1.02; text-decoration: underline; text-decoration-color: transparent; text-decoration-thickness: 1px; text-underline-offset: 0.14em; transition: text-decoration-color 0.3s var(--ease); }
   :global(html[lang='fa']) .name { font-size: clamp(2.1rem, 4.4vw, 3.5rem); line-height: 1.55; text-underline-offset: 0.3em; }
@@ -130,8 +130,7 @@ const feed = href(lang, 'journal/feed.xml');
   .elsewhere li { border-bottom: 1px solid var(--line); }
   .elsewhere a { display: flex; align-items: baseline; gap: 1.2rem; padding-block: 1.1rem; text-decoration: none; color: var(--fg); }
   .elsewhere .display { font-size: clamp(1.7rem, 3vw, 2.4rem); line-height: 1.1; }
-  .elsewhere a[lang='fa'] { font-family: var(--font-body-fa); }
-  .elsewhere a[lang='fa'] .display { font-family: var(--font-display-fa); font-weight: 400; line-height: 1.6; letter-spacing: 0; }
+  .elsewhere a[lang='fa'] .display { font-weight: 350; line-height: 1.6; letter-spacing: 0; }
   .elsewhere .lang-name { color: var(--muted); font-size: 0.95rem; margin-inline-end: auto; }
   .elsewhere a:hover .display { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.16em; }
 

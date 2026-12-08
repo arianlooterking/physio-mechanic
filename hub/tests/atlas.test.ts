@@ -136,11 +136,13 @@ describe('address', () => {
   });
 
   it('writes the shortest address that says it all, and reads its own writing', () => {
-    expect(formatHash({ layers: ['muscle', 'nerve', 'bone'] })).toBe('');
-    expect(formatHash({ part: 'FJ1', layers: ['bone', 'nerve', 'muscle'] })).toBe('#p=FJ1');
-    expect(formatHash({ part: 'FJ1', layers: ['bone', 'muscle'] })).toBe('#p=FJ1&l=mb');
+    // The opening view (muscle and bone) needs no words; anything else is spelled out.
+    expect(formatHash({ layers: ['muscle', 'bone'] })).toBe('');
+    expect(formatHash({ part: 'FJ1', layers: ['bone', 'muscle'] })).toBe('#p=FJ1');
+    expect(formatHash({ layers: ['muscle', 'nerve', 'bone'] })).toBe('#l=mnb');
+    expect(formatHash({ part: 'FJ1', layers: ['bone', 'nerve', 'muscle'] })).toBe('#p=FJ1&l=mnb');
     expect(formatHash({ layers: [] })).toBe('#l=');
-    for (const state of [{ part: 'FJ1478M', layers: ['nerve'] as const }, { layers: ['muscle', 'bone'] as const }]) {
+    for (const state of [{ part: 'FJ1478M', layers: ['nerve'] as const }, { layers: ['muscle', 'nerve', 'bone'] as const }]) {
       expect(parseHash(formatHash({ ...state, layers: [...state.layers] }))).toEqual({ ...state, layers: [...state.layers] });
     }
   });

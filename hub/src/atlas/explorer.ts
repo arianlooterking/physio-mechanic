@@ -9,7 +9,7 @@ import { fill, num } from '../i18n';
 import type { Lang } from '../i18n/langs';
 import { bestView, easeInOut, facingAz, frameBox, LIMITS, mix, orbit, pan, wrap, zoomAt, type Vec3, type View } from './camera';
 import { Body, type Pose } from './engine';
-import { formatHash, parseHash } from './hash';
+import { OPENING, formatHash, parseHash } from './hash';
 import { loadGlossary } from './names';
 import { candidates, mostSeen, Quiz } from './quiz';
 import { buildIndex, search, type Entry } from './search';
@@ -58,7 +58,7 @@ function start(root: HTMLElement) {
   let owner: (Structure | undefined)[] = [];
   let index: Entry[] = [];
   const byId = new Map<string, Structure>();
-  const shown = new Set<LayerName>(LAYERS);
+  const shown = new Set<LayerName>(OPENING);
   const hidden = new Set<Structure>();
   let isolated: Structure | null = null;
   let selected: Structure | null = null;
@@ -733,6 +733,7 @@ function start(root: HTMLElement) {
     b.resize();
     measure();
     view = homeView();
+    for (const id of LAYERS) setLayer(id, shown.has(id), true);
     readHash(true);
     paint();
     new ResizeObserver(() => {

@@ -10,7 +10,7 @@ const stage = document.querySelector<HTMLElement>('[data-stage]');
 if (stage) start(stage);
 
 function start(stage: HTMLElement) {
-  const canvas = stage.querySelector<HTMLCanvasElement>('canvas')!;
+  const canvas = stage.querySelector<HTMLCanvasElement>('.pin canvas')!;
   const pin = stage.querySelector<HTMLElement>('.pin')!;
   const status = stage.querySelector<HTMLElement>('.loading');
   const meter = stage.querySelector<HTMLElement>('.loading i');
@@ -144,6 +144,7 @@ function start(stage: HTMLElement) {
     if (body.resize()) measure();
     body.render();
     drawLabels();
+    fadeWords();
     stage.style.setProperty('--u', u.toFixed(3));
   };
 
@@ -183,6 +184,21 @@ function start(stage: HTMLElement) {
       }
     }
   };
+  // On a phone each layer's words are pinned to the bottom of the screen. They fade
+  // out before the next layer's words arrive, so two layers never share the screen.
+  const fadeWords = () => {
+    const narrow = canvas.clientWidth < 820, vh = window.innerHeight;
+    for (const chapter of chapters) {
+      const words = chapter.firstElementChild as HTMLElement | null;
+      if (!words) continue;
+      if (!narrow || reduced) { if (words.style.opacity) words.style.opacity = ''; continue; }
+      const r = chapter.getBoundingClientRect();
+      const leaving = clamp01((r.bottom - vh) / (vh * 0.2));
+      const arriving = clamp01((vh - r.top - words.offsetHeight * 0.55) / (vh * 0.18));
+      words.style.opacity = Math.min(leaving, arriving).toFixed(3);
+    }
+  };
+
   const hide = (l: Label) => {
     if (l.shown === 0 && l.el.style.opacity === '0') return;
     l.shown = 0;

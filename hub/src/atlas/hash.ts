@@ -1,6 +1,6 @@
 /**
  * The part of the atlas's state that lives in the address, so that a view can be shared:
- * `#p=FJ1234&l=mb` selects a structure and shows the muscle and bone layers.
+ * `#p=FJ1234&l=mnb` selects a structure and shows all three layers.
  * The home page links with the short forms `#muscle`, `#nerve` and `#bone`.
  */
 import type { LayerName } from './structures';
@@ -11,6 +11,9 @@ export type AtlasState = {
   /** Layers shown. Undefined means "not said": the atlas keeps what it has. */
   layers?: LayerName[];
 };
+
+/** What the atlas opens with. The nerves are one switch away, so that the muscles read clearly first. */
+export const OPENING: readonly LayerName[] = ['muscle', 'bone'];
 
 const LETTER: Record<LayerName, string> = { muscle: 'm', nerve: 'n', bone: 'b' };
 const ORDER: readonly LayerName[] = ['muscle', 'nerve', 'bone'];
@@ -33,11 +36,12 @@ export function parseHash(hash: string): AtlasState {
   return state;
 }
 
-/** The hash for a state, '' when there is nothing to say (everything shown, nothing selected). */
+/** The hash for a state, '' when there is nothing to say (the opening layers, nothing selected). */
 export function formatHash(state: { part?: string; layers: readonly LayerName[] }): string {
   const bits: string[] = [];
   if (state.part) bits.push(`p=${state.part}`);
   const shown = ORDER.filter((l) => state.layers.includes(l));
-  if (shown.length !== ORDER.length) bits.push(`l=${shown.map((l) => LETTER[l]).join('')}`);
+  const opening = shown.length === OPENING.length && OPENING.every((l) => shown.includes(l));
+  if (!opening) bits.push(`l=${shown.map((l) => LETTER[l]).join('')}`);
   return bits.length ? `#${bits.join('&')}` : '';
 }
