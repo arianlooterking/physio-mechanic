@@ -1,0 +1,38 @@
+---
+import '@fontsource-variable/estedad/wght.css';
+import '@fontsource-variable/readex-pro/full.css';
+import '../styles/global.css';
+import { LANGS } from '../i18n/langs';
+import { DICTS } from '../i18n';
+---
+<!doctype html>
+<html lang="fa" dir="rtl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>404</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  </head>
+  <body>
+    <main class="nf">
+      <p class="code mono">404°</p>
+      {LANGS.map((l) => (
+        <section lang={l.code} dir={l.dir}>
+          <h1>{DICTS[l.code].notFound.title}</h1>
+          <p>{DICTS[l.code].notFound.body}</p>
+          <a href={`/${l.code}/`}>{DICTS[l.code].notFound.back}</a>
+        </section>
+      ))}
+    </main>
+    <style>
+      .nf { width: min(100% - 2.5rem, 40rem); margin: 0 auto; padding-block: 4rem; display: grid; gap: 1.6rem; }
+      .code { margin: 0; font-size: 3rem; color: var(--pink-ink); }
+      section { border-top: 1px solid var(--line); padding-top: 1.2rem; }
+      section[lang='fa'] { font-family: var(--font-fa); }
+      h1 { margin: 0; font-size: 1.4rem; }
+      p { margin: .3rem 0 .6rem; color: var(--muted); }
+      a { color: var(--cyan-ink); font-weight: 600; }
+    </style>
+  </body>
+</html>

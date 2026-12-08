@@ -1,0 +1,119 @@
+---
+/**
+ * The hub's signature: a goniometer. Each tool owns one mark on the arc,
+ * the cyan arc shows how much of the hub is live, and the needle rests on
+ * the newest live tool. Hovering a tool card swings the needle to its mark.
+ * In Persian the dial reads right to left, like the text.
+ */
+import { FEATURES } from '../features/registry';
+import { langInfo, type Lang } from '../i18n/langs';
+import { t, fill, num } from '../i18n';
+import { featureAngle, liveAngle } from '../features/dial';
+
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const d = t(lang);
+const rtl = langInfo(lang).dir === 'rtl';
+
+const cx = 210, cy = 200, R = 168;
+const pt = (a: number, r: number) => {
+  const rad = (a * Math.PI) / 180;
+  const x = cx - r * Math.cos(rad);
+  return { x: rtl ? 2 * cx - x : x, y: cy - r * Math.sin(rad) };
+};
+const arc = (a0: number, a1: number, r: number) => {
+  const p0 = pt(a0, r), p1 = pt(a1, r);
+  const sweep = rtl ? 0 : 1;
+  return `M${p0.x.toFixed(2)} ${p0.y.toFixed(2)} A${r} ${r} 0 0 ${sweep} ${p1.x.toFixed(2)} ${p1.y.toFixed(2)}`;
+};
+
+const ticks = Array.from({ length: 37 }, (_, i) => i * 5);
+const labels = [0, 30, 60, 90, 120, 150, 180];
+const live = FEATURES.filter((f) => f.status === 'live').length;
+const fill_ = liveAngle();
+const lastLive = FEATURES.map((f, i) => ({ f, i })).filter((x) => x.f.status === 'live').pop();
+const needleAt = lastLive ? featureAngle(lastLive.i) : 0;
+// Needle is drawn pointing at 0°, then rotated. Mirrored dials rotate the other way.
+const rot = (a: number) => (rtl ? -a : a);
+const needleTip = pt(0, R - 26);
+---
+<figure class="dial" data-rtl={rtl ? '1' : '0'}>
+  <svg viewBox="0 0 420 226" role="img" aria-label={`${d.hero.dialLabel}: ${fill(lang, d.hero.dialValue, { live, total: FEATURES.length })}`}>
+    <path d={arc(0, 180, R)} class="track" />
+    {fill_ > 0 && <path d={arc(0, fill_, R)} class="live" />}
+    {ticks.map((a) => {
+      const major = a % 30 === 0;
+      const p0 = pt(a, R - 16), p1 = pt(a, R - (major ? 34 : 24));
+      return <line x1={p0.x} y1={p0.y} x2={p1.x} y2={p1.y} class={major ? 'tick major' : 'tick'} />;
+    })}
+    {labels.map((a) => {
+      const p = pt(a, R - 50);
+      return <text x={p.x} y={p.y} class="deg mono" text-anchor="middle" dominant-baseline="middle">{num(lang, a)}°</text>;
+    })}
+    {FEATURES.map((f, i) => {
+      const p = pt(featureAngle(i), R);
+      return (
+        <circle cx={p.x} cy={p.y} r={f.status === 'live' ? 9 : 6} class={`mark ${f.status}`} data-mark={f.id}>
+          <title>{d.features[f.id].name}</title>
+        </circle>
+      );
+    })}
+    <g class="needle" style={`--to:${rot(needleAt)}deg; transform-origin:${cx}px ${cy}px`} data-home={rot(needleAt)}>
+      <line x1={cx} y1={cy} x2={needleTip.x} y2={needleTip.y} />
+    </g>
+    <circle cx={cx} cy={cy} r="11" class="hub" />
+    <circle cx={cx} cy={cy} r="4" class="pin" />
+  </svg>
+  <figcaption>
+    <span>{d.hero.dialLabel}</span>
+    <strong>{fill(lang, d.hero.dialValue, { live, total: FEATURES.length })}</strong>
+  </figcaption>
+</figure>
+<script>
+  // Swing the needle to a tool's mark while its card is hovered or focused.
+  const dial = document.querySelector<HTMLElement>('.dial');
+  const needle = dial?.querySelector<SVGGElement>('.needle');
+  if (dial && needle) {
+    const home = needle.dataset.home ?? '0';
+    const go = (deg: string) => needle.style.setProperty('--to', `${deg}deg`);
+    document.querySelectorAll<HTMLElement>('[data-angle]').forEach((card) => {
+      const deg = String(Number(card.dataset.angle) * (dial.dataset.rtl === '1' ? -1 : 1));
+      const id = card.dataset.feature;
+      const mark = id ? dial.querySelector(`[data-mark="${id}"]`) : null;
+      const on = () => { go(deg); mark?.classList.add('on'); };
+      const off = () => { go(home); mark?.classList.remove('on'); };
+      card.addEventListener('pointerenter', on);
+      card.addEventListener('pointerleave', off);
+      card.addEventListener('focusin', on);
+      card.addEventListener('focusout', off);
+    });
+  }
+</script>
+<style>
+  .dial { margin: 0; }
+  svg { width: 100%; height: auto; overflow: visible; }
+  .track { fill: none; stroke: var(--line); stroke-width: 14; stroke-linecap: round; }
+  .live { fill: none; stroke: var(--cyan); stroke-width: 14; stroke-linecap: round; }
+  .tick { stroke: var(--muted); stroke-width: 1.2; opacity: .55; }
+  .tick.major { stroke: var(--ink); stroke-width: 2; opacity: 1; }
+  .deg { font-size: 11px; fill: var(--muted); }
+  :global(html:lang(fa)) .deg { font-family: var(--font-fa); font-size: 13px; }
+  .mark { stroke: var(--paper); stroke-width: 3; transition: r .25s var(--ease), fill .25s var(--ease); }
+  .mark.live { fill: var(--ink); }
+  .mark.planned { fill: var(--card); stroke: var(--slate); stroke-width: 2; }
+  .mark.on { fill: var(--pink); stroke: var(--paper); }
+  .needle line { stroke: var(--pink); stroke-width: 4; stroke-linecap: round; }
+  .needle {
+    transform: rotate(var(--to));
+    transition: transform .7s var(--ease);
+    animation: swing 1.4s var(--ease) both .2s;
+  }
+  @keyframes swing { from { transform: rotate(0deg); } to { transform: rotate(var(--to)); } }
+  .hub { fill: var(--ink); }
+  .pin { fill: var(--paper); }
+  figcaption {
+    display: flex; justify-content: center; gap: .6rem; flex-wrap: wrap;
+    margin-top: .25rem; font-size: .95rem; color: var(--muted);
+  }
+  figcaption strong { color: var(--ink); font-weight: 600; }
+</style>

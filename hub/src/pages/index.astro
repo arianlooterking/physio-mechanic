@@ -1,0 +1,51 @@
+---
+// The bare address picks a language: the reader's last choice, else their
+// browser's language, else Persian. Without JavaScript the three links still work.
+import '@fontsource-variable/estedad/wght.css';
+import '@fontsource-variable/readex-pro/full.css';
+import '../styles/global.css';
+import { LANGS, DEFAULT_LANG } from '../i18n/langs';
+import { DICTS } from '../i18n';
+const codes = LANGS.map((l) => l.code);
+---
+<!doctype html>
+<html lang={DEFAULT_LANG} dir="rtl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{DICTS.fa.meta.title} · {DICTS.tr.meta.title} · {DICTS.en.meta.title}</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    {LANGS.map((l) => <link rel="alternate" hreflang={l.hreflang} href={`/${l.code}/`} />)}
+    <link rel="alternate" hreflang="x-default" href="/" />
+    <script is:inline define:vars={{ codes, fallback: DEFAULT_LANG }}>
+      (function () {
+        var pick = null;
+        try { pick = localStorage.getItem('lang'); } catch (e) {}
+        if (codes.indexOf(pick) < 0) {
+          var prefs = navigator.languages || [navigator.language || ''];
+          for (var i = 0; i < prefs.length && !pick; i++) {
+            var c = String(prefs[i]).slice(0, 2).toLowerCase();
+            if (codes.indexOf(c) >= 0) pick = c;
+          }
+        }
+        location.replace('/' + (codes.indexOf(pick) >= 0 ? pick : fallback) + '/');
+      })();
+    </script>
+  </head>
+  <body>
+    <main class="pick">
+      {LANGS.map((l) => (
+        <a href={`/${l.code}/`} lang={l.code} dir={l.dir}>
+          <strong>{l.name}</strong>
+          <span>{DICTS[l.code].picker.title}</span>
+        </a>
+      ))}
+    </main>
+    <style>
+      .pick { min-height: 100vh; display: grid; place-content: center; gap: 1rem; padding: 2rem; }
+      .pick a { display: grid; gap: .2rem; padding: 1rem 1.6rem; border: 1px solid var(--line); border-radius: 14px; background: var(--card); text-decoration: none; min-width: 16rem; }
+      .pick a[lang='fa'] { font-family: var(--font-fa); }
+      .pick span { color: var(--muted); font-size: .9rem; }
+    </style>
+  </body>
+</html>

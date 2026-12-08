@@ -1,0 +1,54 @@
+---
+import { LANGS, type Lang } from '../i18n/langs';
+import { t } from '../i18n';
+interface Props { lang: Lang; path: string }
+const { lang, path } = Astro.props;
+const d = t(lang);
+---
+<header class="top">
+  <div class="wrap bar">
+    <a class="brand" href={`/${lang}/`} aria-label={`${d.brand.name}, ${d.nav.home}`}>
+      <svg viewBox="0 0 64 64" width="34" height="34" aria-hidden="true">
+        <rect width="64" height="64" rx="14" fill="#13222b" />
+        <path d="M12 44a20 20 0 0 1 40 0" fill="none" stroke="#3b4f59" stroke-width="5" stroke-linecap="round" />
+        <path d="M12 44a20 20 0 0 1 9.4-17" fill="none" stroke="#0796b5" stroke-width="5" stroke-linecap="round" />
+        <path d="M32 44 46 28" stroke="#e0457b" stroke-width="4" stroke-linecap="round" />
+        <circle cx="32" cy="44" r="4.5" fill="#f2f5f4" />
+      </svg>
+      <span>{d.brand.name}</span>
+    </a>
+    <nav class="langs" aria-label={d.nav.language}>
+      {LANGS.map((l) => (
+        <a
+          href={`/${l.code}/${path}`}
+          hreflang={l.hreflang}
+          lang={l.code}
+          data-lang={l.code}
+          aria-current={l.code === lang ? 'true' : undefined}
+          title={l.name}
+        >{l.short}</a>
+      ))}
+    </nav>
+  </div>
+</header>
+<script is:inline>
+  document.querySelectorAll('.langs a').forEach(function (a) {
+    a.addEventListener('click', function () {
+      try { localStorage.setItem('lang', a.getAttribute('data-lang')); } catch (e) {}
+    });
+  });
+</script>
+<style>
+  .top { border-bottom: 1px solid var(--line); }
+  .bar { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 4.25rem; }
+  .brand { display: inline-flex; align-items: center; gap: .7rem; text-decoration: none; font-weight: 600; font-size: 1.05rem; }
+  .brand svg { flex: none; border-radius: 9px; }
+  .langs { display: flex; border: 1px solid var(--line); border-radius: 999px; padding: 3px; background: var(--card); }
+  .langs a {
+    min-width: 2.6rem; text-align: center; padding: .25rem .7rem; border-radius: 999px;
+    text-decoration: none; font-size: .9rem; color: var(--muted); font-weight: 500;
+    transition: background .2s var(--ease), color .2s var(--ease);
+  }
+  .langs a:hover { color: var(--ink); }
+  .langs a[aria-current='true'] { background: var(--ink); color: var(--paper); }
+</style>

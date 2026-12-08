@@ -1,0 +1,80 @@
+---
+import Base from '../../layouts/Base.astro';
+import Dial from '../../components/Dial.astro';
+import ToolCard from '../../components/ToolCard.astro';
+import { FEATURES } from '../../features/registry';
+import { LANG_CODES, type Lang } from '../../i18n/langs';
+import { t } from '../../i18n';
+
+export function getStaticPaths() {
+  return LANG_CODES.map((lang) => ({ params: { lang } }));
+}
+const lang = Astro.params.lang as Lang;
+const d = t(lang);
+---
+<Base lang={lang}>
+  <section class="hero wrap">
+    <div class="copy">
+      <p class="eyebrow">{d.hero.eyebrow}</p>
+      <h1>{d.hero.title}</h1>
+      <p class="lede">{d.hero.lede}</p>
+      <a class="cta" href="#tools">{d.hero.cta}</a>
+    </div>
+    <div class="instrument">
+      <Dial lang={lang} />
+    </div>
+  </section>
+
+  <section id="tools" class="tools wrap" aria-labelledby="tools-title">
+    <div class="tools-head">
+      <h2 id="tools-title">{d.tools.title}</h2>
+      <p>{d.tools.intro}</p>
+    </div>
+    <div class="grid">
+      {FEATURES.map((f, i) => <ToolCard feature={f} index={i} lang={lang} />)}
+    </div>
+  </section>
+</Base>
+
+<style>
+  .hero {
+    display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); align-items: center;
+    gap: clamp(2rem, 5vw, 5rem); padding-block: clamp(3rem, 8vw, 6.5rem) clamp(2.5rem, 6vw, 4.5rem);
+  }
+  .eyebrow {
+    margin: 0 0 1.2rem; display: inline-flex; align-items: center; gap: .6rem;
+    color: var(--cyan-ink); font-weight: 500; font-size: .98rem;
+  }
+  .eyebrow::before { content: ''; width: 1.6rem; height: 2px; background: var(--pink); }
+  h1 {
+    margin: 0; font-size: clamp(2.3rem, 4.8vw, 3.9rem); line-height: 1.06; letter-spacing: -0.025em;
+    font-weight: 600; font-variation-settings: 'HEXP' 28; text-wrap: balance;
+  }
+  :global(html:lang(fa)) h1 { font-weight: 800; line-height: 1.35; letter-spacing: 0; font-size: clamp(2rem, 4.2vw, 3.3rem); }
+  .lede { margin: 1.4rem 0 2rem; max-width: 34rem; font-size: 1.16rem; color: var(--muted); text-wrap: pretty; }
+  .cta {
+    display: inline-flex; align-items: center; gap: .5rem; padding: .8rem 1.4rem; border-radius: 999px;
+    background: var(--ink); color: var(--paper); text-decoration: none; font-weight: 600;
+    transition: background .2s var(--ease);
+  }
+  .cta:hover { background: var(--slate); }
+  .instrument {
+    padding: clamp(1rem, 3vw, 2rem); border-radius: 22px;
+    background:
+      linear-gradient(var(--paper-2) 1px, transparent 1px) 0 0 / 22px 22px,
+      linear-gradient(90deg, var(--paper-2) 1px, transparent 1px) 0 0 / 22px 22px,
+      var(--card);
+    border: 1px solid var(--line);
+  }
+
+  .tools { padding-top: 2rem; scroll-margin-top: 1rem; }
+  .tools-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .5rem 2rem; margin-bottom: 1.8rem; border-top: 2px solid var(--ink); padding-top: 1rem; }
+  h2 { margin: 0; font-size: 1.6rem; font-weight: 600; font-variation-settings: 'HEXP' 28; }
+  .tools-head p { margin: 0; color: var(--muted); max-width: 36rem; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr)); gap: 1.1rem; }
+
+  @media (max-width: 860px) {
+    .hero { grid-template-columns: 1fr; }
+    .instrument { order: -1; max-width: 30rem; width: 100%; justify-self: center; }
+  }
+</style>

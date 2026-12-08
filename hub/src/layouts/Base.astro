@@ -1,0 +1,49 @@
+---
+import '@fontsource-variable/estedad/wght.css';
+import '@fontsource-variable/readex-pro/full.css';
+import '@fontsource-variable/jetbrains-mono/wght.css';
+import '../styles/global.css';
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+import { LANGS, langInfo, type Lang } from '../i18n/langs';
+import { t } from '../i18n';
+
+interface Props {
+  lang: Lang;
+  /** Path after the language prefix, e.g. '' for home or 'about/'. */
+  path?: string;
+  title?: string;
+  description?: string;
+}
+const { lang, path = '', title, description } = Astro.props;
+const d = t(lang);
+const info = langInfo(lang);
+const pageTitle = title ? `${title} · ${d.meta.title}` : d.meta.title;
+const desc = description ?? d.meta.description;
+const site = Astro.site;
+---
+<!doctype html>
+<html lang={lang} dir={info.dir}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{pageTitle}</title>
+    <meta name="description" content={desc} />
+    <meta name="theme-color" content="#f2f5f4" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    {LANGS.map((l) => (
+      <link rel="alternate" hreflang={l.hreflang} href={new URL(`/${l.code}/${path}`, site ?? 'https://example.invalid').pathname} />
+    ))}
+    <meta property="og:title" content={pageTitle} />
+    <meta property="og:description" content={desc} />
+    <meta property="og:locale" content={lang} />
+  </head>
+  <body>
+    <a class="skip" href="#main">{d.nav.skip}</a>
+    <Header lang={lang} path={path} />
+    <main id="main">
+      <slot />
+    </main>
+    <Footer lang={lang} />
+  </body>
+</html>

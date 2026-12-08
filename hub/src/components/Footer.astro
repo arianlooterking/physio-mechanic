@@ -1,0 +1,18 @@
+---
+import type { Lang } from '../i18n/langs';
+import { t, fill } from '../i18n';
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const d = t(lang);
+---
+<footer class="foot">
+  <div class="wrap row">
+    <p>{fill(lang, d.footer.rights, { year: new Date().getFullYear() })}</p>
+    <p>{d.footer.languages}</p>
+  </div>
+</footer>
+<style>
+  .foot { border-top: 1px solid var(--line); margin-top: 6rem; color: var(--muted); font-size: .92rem; }
+  .row { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .5rem 2rem; padding-block: 2rem; }
+  .row p { margin: 0; }
+</style>
