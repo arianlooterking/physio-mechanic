@@ -554,6 +554,18 @@ async function fetchOk(url: string): Promise<Response> {
   return res;
 }
 
+/**
+ * A preview on a host that serves only text files carries each mesh file as
+ * {"pzb": "<base64>"} in a .json file (scripts/relativize.mjs writes those).
+ */
+function unwrap(url: string, bytes: Uint8Array): Uint8Array {
+  if (!url.endsWith('.json')) return bytes;
+  const text = atob((JSON.parse(new TextDecoder().decode(bytes)) as { pzb: string }).pzb);
+  const out = new Uint8Array(text.length);
+  for (let i = 0; i < text.length; i++) out[i] = text.charCodeAt(i);
+  return out;
+}
+
 /** Fetch a file with progress, and gunzip it if it is gzipped. */
 async function download(url: string, onBytes: (n: number) => void): Promise<Uint8Array> {
   const res = await fetchOk(url);
@@ -576,6 +588,7 @@ async function download(url: string, onBytes: (n: number) => void): Promise<Uint
     bytes = new Uint8Array(await res.arrayBuffer());
     onBytes(bytes.byteLength);
   }
+  bytes = unwrap(url, bytes);
   if (!isGzip(bytes)) return bytes;
   const stream = new Blob([bytes as BlobPart]).stream().pipeThrough(new DecompressionStream('gzip'));
   return new Uint8Array(await new Response(stream).arrayBuffer());

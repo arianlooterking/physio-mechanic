@@ -1,32 +1,93 @@
-# Physio Hub (هاب فیزیوتراپی · Fizyo Hub)
+# The website of Dr. Leila Pourzebarjad
 
-A trilingual hub for physiotherapists, curated by Dr. Leila Pourzebarjad. Biomana (the repo root) is one tool inside it.
-The hub is built and maintained by Claude; Dr. Pourzebarjad says each day what should come next.
+Her own site and her working desk: a 3D anatomy **atlas**, a **lab** of small biomechanics simulations,
+a **journal** for her notes and articles, and a door to **Biomana** (the course app at the repo root).
+Physiotherapists and students visit it; she uses it every day and says what should come next.
+Claude builds and maintains it.
 
 ## Rules
-- Three languages, always together: Persian (`fa`, RTL, default), Turkish (`tr`), English (`en`).
-  Never ship a string in one language only. English (`src/i18n/en.ts`) is the reference; `fa.ts` and `tr.ts` must match its keys.
-- Persian text uses Persian ی and ک, never Arabic ي / ك. Turkish copy should be checked by a native speaker before launch.
-- Never invent facts about Dr. Pourzebarjad (credentials, clinic, contact details). Ask.
-- Clinical content must be correct and sourced; if unsure, leave it out and ask.
-- The site is fully static (Astro → `dist/`, served by Cloudflare static assets, no Worker script). Keep it that way unless a feature truly needs a server; if it does, add it as its own Worker or route, not inside the hub build.
+- **Never invent facts about Dr. Pourzebarjad**: no biography, degree, clinic, city, photo, quote or contact
+  detail, and nothing written in her voice, unless she or Arian gave it. What we know lives in
+  `src/site/site.ts` (`PERSON`); empty fields are simply not shown. Ask.
+- **Three languages, always together**: Persian (`fa`, right-to-left, the default), Turkish (`tr`), English (`en`).
+  Every word goes through a dictionary in `src/i18n/dict/<area>.ts` made with `defineDict({ en, fa, tr })`;
+  English is the type reference. Numbers through `num(lang, n)`, dates through `date(lang, iso)`, links
+  through `href(lang, 'path/')`. Persian uses ی and ک (never ي ك), half-spaces and «هٔ». Turkish copy has not
+  been read by a native speaker yet.
+- **Clinical and anatomical content must be correct and sourced.** If unsure, leave it out and ask.
+  The lab's models are checked against Nordin and Frankel, *Basic Biomechanics of the Musculoskeletal
+  System*, 4th ed.; Arian's private copy of that book must never be copied into the repo or quoted at length.
+- **The anatomy data has licences** (BodyParts3D: CC BY 4.0; Z-Anatomy nerves: CC BY-SA 4.0). Keep
+  `public/atlas/ATTRIBUTION.md` and the credits page true whenever the data or how it is prepared changes.
+- **Fully static.** Astro builds plain files into `dist/`, served by Cloudflare static assets. No request
+  leaves the site at runtime (CSP in `public/_headers`). A feature that needs a server (the private desk,
+  sign-in) becomes its own Worker, not part of this build.
+- **It has to look made, not generated.** Read `src/styles/global.css` and the landing page before
+  designing anything. Tokens only, no new colours; full-bleed colour blocks (`.night`, `.paper`, `.saffron`);
+  big type, hairlines, few boxes; logical properties so right-to-left just works; quiet motion that respects
+  `prefers-reduced-motion`. Look at every page you touch in `fa` and `en`, desktop and phone, before pushing.
 
-## Adding a tool
-1. Add an entry to `src/features/registry.ts` (order = position on the dial and in the grid).
-2. Add `features.<id>.name` and `.summary` to all three dictionaries.
-3. Internal tool: pages go in `src/pages/[lang]/<id>/` using `layouts/Base.astro` with `path="<id>/"`.
-   External tool: set `href` to its URL and `langs` to the languages it really supports.
-4. Flip `status` to `live` only when the tool works in every language it lists.
+## Where things are
+| Area | Pages | Code and words |
+| --- | --- | --- |
+| Landing | `src/pages/[lang]/index.astro` | scroll timeline `src/site/stage.ts`, plate labels `src/site/plate.ts`, `src/i18n/dict/home.ts` |
+| Atlas | `src/pages/[lang]/atlas/` | renderer `src/atlas/engine.ts`, explorer `src/atlas/explorer.ts` (+ `camera`, `search`, `hash`, `quiz`, `structures`), names `src/atlas/names.ts` and `src/atlas/glossary/{fa,tr}.json`, `dict/atlas.ts` |
+| Lab | `src/pages/[lang]/lab/` | model `src/lab/elbow.ts`, drawing `elbow-figure.ts`, chart `elbow-chart.ts`, page script `elbow-sim.ts`, `dict/lab.ts` |
+| Journal | `src/pages/[lang]/journal/` | notes in `src/content/journal/<slug>/<lang>.md`, helpers `src/site/journal.ts`, type `src/styles/prose.css`, `dict/journal.ts` |
+| Credits | `src/pages/[lang]/credits.astro` | `dict/credits.ts`, `public/atlas/ATTRIBUTION.md` |
+| Shared | `src/layouts/Base.astro`, `src/components/` | `dict/common.ts`, the list of tools on the desk in `src/site/site.ts` (`TOOLS`) |
+
+Design in one breath: the palette is the anatomist's colour code, which is also a Persian miniature's
+(lapis night, ivory bone, madder muscle, saffron nerve, one peridot accent); Bodoni Moda and Hanken Grotesk
+for Latin script, Amiri and Vazirmatn for Persian; the signature is the anatomical figure that is taken
+apart, muscle then nerve then bone, as the landing page scrolls.
+
+## Everyday jobs
+**Add a journal note.** Make `src/content/journal/<slug>/` and add `fa.md`, `tr.md`, `en.md` (a language
+without its file has no page for that note). Front matter: `title`, `summary` (the standfirst),
+`date: YYYY-MM-DD`, `author: leila` (her own writing, only what she gave us) or `author: site`,
+`draft: true` while unfinished. Plain Markdown; Latin names inside Persian text go in `<bdi>`. The list,
+the home page and `/<lang>/journal/feed.xml` update on build.
+
+**Add a simulation.** A pure, tested model in `src/lab/<name>.ts` (state the assumptions in the file and
+on the page, check the numbers against the book and cite printed pages), a page in
+`src/pages/[lang]/lab/<name>.astro`, words in `dict/lab.ts`, and move its entry on the lab's front page from
+"in preparation" to live. Next in line: standing on one leg (hip), the patellofemoral joint in a squat,
+lifting and the lumbar spine.
+
+**Add a tool to the desk.** Add it to `TOOLS` in `src/site/site.ts`, its name and line to `desk.items` in
+`dict/home.ts` (and `nav` in `dict/common.ts` if it is in the navigation), and build its pages under
+`src/pages/[lang]/<path>/`. Mark it `live` only when it works in every language it lists.
+
+**Correct a structure's name.** Edit `src/atlas/glossary/fa.json` or `tr.json` (key = the English name in
+lower case without the side). `src/atlas/glossary/REVIEW.md` lists the choices a physiotherapist should
+confirm first. Both glossaries are a first draft until she has reviewed them.
+
+**Rebuild the atlas files.** `public/atlas/` is generated by `scripts/build-atlas.mjs` from the packed
+BodyParts3D meshes of github.com/ashemag/human-atlas and the Z-Anatomy nerve supplement of
+github.com/llm-junkie/ha (fetch their `models/*.bin.gz` and manifests from raw.githubusercontent.com; the
+sources are not kept in this repo). It sorts structures into three layers, welds, simplifies and packs them
+in the PZB1 format (`src/atlas/codec.ts`). Two sets: `figure` (landing page, about 1 MB) and `atlas`
+(explorer, about 2.4 MB). If the selection or the processing changes, update ATTRIBUTION.md and the note
+"How the atlas was made".
 
 ## Check before every push
-`npm run verify` (astro check + build + vitest). Tests cover dictionary parity, placeholders, lang/dir on every page,
-broken internal links and the security headers. CI runs the same on every PR touching `hub/`.
+`npm run verify` = `astro check` + `astro build` + `vitest run`. The tests cover: every dictionary (same keys
+and placeholders in three languages, no Arabic letters in Persian), every built page (lang, dir, every
+internal link and asset resolves), the mesh codec, the plate labels and glossary against the atlas files,
+the elbow model against the book's worked example, the journal helpers. CI runs the same on every PR that
+touches `hub/`. Then look at the pages: `npx astro preview`, and Playwright with Chromium is enough to render
+the 3D (SwiftShader).
 
-## Design
-Tokens live in `src/styles/global.css`. Signature: the goniometer dial (`components/Dial.astro`), each tool is a mark,
-the cyan arc is the live share, the pink needle rests on the newest live tool and swings to a card on hover; mirrored in Persian.
-Fonts (self-hosted via @fontsource): Estedad for Persian, Readex Pro (wght + HEXP width axis) for Latin/Turkish, JetBrains Mono for degree labels.
-Palette: paper #f2f5f4, ink #13222b, cyan #0796b5 (text: #05697f), pink #e0457b (text: #ad2758), line #cfd9da.
+`npm run preview:files` writes `dist-preview/`, a copy with only relative addresses, for previews served as
+plain files.
 
 ## Deploy
-Cloudflare: `npm run deploy` (verify, then `wrangler deploy`), Worker name `physio-hub`. Not deployed yet; domain not chosen.
+Cloudflare static assets, Worker name `physio-hub`: `npm run deploy` (verify, then `wrangler deploy`).
+**Not deployed yet**: it goes public only when Arian says so. Domain not chosen.
+
+## Open questions for Arian and Dr. Pourzebarjad
+- The Persian spelling of her name on the site (now «لیلا پورزبرجد») and how she wants to be titled.
+- Her own words for the site: role, a short biography, photo, contact, links. Until then the site says nothing.
+- Domain. Whether the private desk (sign-in for her alone: drafts, notes, the day's requests) should be built next.
+- Review of the Persian and Turkish anatomical names, and a native read of the Turkish copy.

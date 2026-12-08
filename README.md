@@ -37,7 +37,9 @@ in `BIOMANA_KV` before the first `npx wrangler deploy`.
 Write `src/content/bm/lessonN.ts` with the builders in `src/content/build.ts`, add it to `part1.ts`/`part2.ts`
 (or a new part), then add its glossary terms, concept intros and warmup in `src/content/bm/`. `npx vitest run` checks the rules.
 
-## Physio Hub
+## Dr. Pourzebarjad's website
 
-[`hub/`](hub/) holds the trilingual (Persian, Turkish, English) hub for physiotherapists, curated by Dr. Leila Pourzebarjad.
-Biomana is one of its tools. See [`hub/CLAUDE.md`](hub/CLAUDE.md) for how it is built, checked and extended.
+[`hub/`](hub/) holds the personal website of Dr. Leila Pourzebarjad, in Persian, Turkish and English: a 3D anatomy
+atlas (856 muscles, nerves and bones), a lab of biomechanics simulations, and a journal. Biomana is one of the tools
+on it. See [`hub/CLAUDE.md`](hub/CLAUDE.md) for how it is built, checked and extended, and
+[`hub/public/atlas/ATTRIBUTION.md`](hub/public/atlas/ATTRIBUTION.md) for the sources and licences of the anatomy data.

@@ -41,7 +41,7 @@ const links = TOOLS.filter((t) => t.nav && t.to);
 
 <style>
   .foot { padding-block: clamp(4rem, 9vw, 7rem) 2.2rem; overflow: clip; }
-  .mark { font-size: clamp(3rem, 12.5vw, 12rem); line-height: 0.9; white-space: nowrap; color: color-mix(in srgb, var(--ivory) 92%, transparent); margin-inline-start: -0.04em; }
+  .mark { font-size: calc(min(100vw - 2 * var(--gutter), var(--wrap)) / 8.4); line-height: 0.9; white-space: nowrap; color: color-mix(in srgb, var(--ivory) 92%, transparent); margin-inline-start: -0.04em; }
   :global(html[lang='fa']) .mark { font-size: clamp(3.4rem, 14vw, 13rem); line-height: 1.5; margin-block: -0.2em; }
   .cols { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr); gap: 2rem clamp(2rem, 6vw, 6rem); margin-top: clamp(2.5rem, 6vw, 4.5rem); padding-top: 2rem; border-top: 1px solid var(--line); }
   .line { font-size: 1.25rem; max-width: 26rem; }
