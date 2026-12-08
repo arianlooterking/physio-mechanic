@@ -1,49 +1,66 @@
 ---
-import '@fontsource-variable/estedad/wght.css';
-import '@fontsource-variable/readex-pro/full.css';
-import '@fontsource-variable/jetbrains-mono/wght.css';
+import '@fontsource-variable/bodoni-moda/opsz.css';
+import '@fontsource-variable/bodoni-moda/opsz-italic.css';
+import '@fontsource-variable/hanken-grotesk/wght.css';
+import '@fontsource/amiri/arabic-400.css';
+import '@fontsource/amiri/arabic-700.css';
+import '@fontsource-variable/vazirmatn/wght.css';
 import '../styles/global.css';
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
 import { LANGS, langInfo, type Lang } from '../i18n/langs';
-import { t } from '../i18n';
+import { common } from '../i18n/dict/common';
 
 interface Props {
   lang: Lang;
-  /** Path after the language prefix, e.g. '' for home or 'about/'. */
+  /** Path after the language prefix: '' for home, 'atlas/' for the atlas. */
   path?: string;
   title?: string;
   description?: string;
+  /** Colour of the page under the navigation bar at the top of the page. */
+  tone?: 'night' | 'paper';
+  /** Leave the footer out (the atlas fills the whole window). */
+  bare?: boolean;
 }
-const { lang, path = '', title, description } = Astro.props;
-const d = t(lang);
+const { lang, path = '', title, description, tone = 'paper', bare = false } = Astro.props;
+const d = common[lang];
 const info = langInfo(lang);
-const pageTitle = title ? `${title} · ${d.meta.title}` : d.meta.title;
-const desc = description ?? d.meta.description;
-const site = Astro.site;
+const pageTitle = title ? `${title} · ${d.site.title}` : `${d.site.title} · ${d.site.tagline}`;
+const desc = description ?? d.site.description;
 ---
 <!doctype html>
-<html lang={lang} dir={info.dir}>
+<html lang={lang} dir={info.dir} class="no-js" data-root="/">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{pageTitle}</title>
     <meta name="description" content={desc} />
-    <meta name="theme-color" content="#f2f5f4" />
+    <meta name="theme-color" content={tone === 'night' ? '#0f1a45' : '#f2f4f9'} />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-    {LANGS.map((l) => (
-      <link rel="alternate" hreflang={l.hreflang} href={new URL(`/${l.code}/${path}`, site ?? 'https://example.invalid').pathname} />
-    ))}
+    {LANGS.map((l) => <link rel="alternate" hreflang={l.hreflang} href={`/${l.code}/${path}`} />)}
     <meta property="og:title" content={pageTitle} />
     <meta property="og:description" content={desc} />
+    <meta property="og:type" content="website" />
     <meta property="og:locale" content={lang} />
+    <script is:inline>document.documentElement.classList.remove('no-js');</script>
+    <slot name="head" />
   </head>
-  <body>
+  <body class={tone}>
     <a class="skip" href="#main">{d.nav.skip}</a>
-    <Header lang={lang} path={path} />
+    <Header lang={lang} path={path} tone={tone} />
     <main id="main">
       <slot />
     </main>
-    <Footer lang={lang} />
+    {!bare && <Footer lang={lang} path={path} />}
+    <script>
+      // Reveal on first sight.
+      const items = document.querySelectorAll<HTMLElement>('.reveal');
+      if ('IntersectionObserver' in window) {
+        const io = new IntersectionObserver((entries) => {
+          for (const e of entries) if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); }
+        }, { rootMargin: '0px 0px -8% 0px', threshold: 0.08 });
+        items.forEach((el) => io.observe(el));
+      } else items.forEach((el) => el.classList.add('in'));
+    </script>
   </body>
 </html>

@@ -1,0 +1,188 @@
+---
+import '../../../styles/prose.css';
+import Base from '../../../layouts/Base.astro';
+import Arrow from '../../../components/Arrow.astro';
+import { LANGS, langInfo } from '../../../i18n/langs';
+import { href, date, fill, num } from '../../../i18n';
+import { journal } from '../../../i18n/dict/journal';
+import { fullName } from '../../../site/site';
+import { getAllNotes, langsOf, isoDay, readingMinutes, neighbours, type Note } from '../../../site/journal';
+
+export async function getStaticPaths() {
+  const all = await getAllNotes();
+  // One page per note and language: a note that has no Turkish file has no Turkish page.
+  return all.map((note) => ({ params: { lang: note.lang, slug: note.slug }, props: { note, all } }));
+}
+interface Props { note: Note; all: Note[] }
+const { note, all } = Astro.props;
+const lang = note.lang;
+const d = journal[lang];
+const { title, summary, author } = note.entry.data;
+const day = note.entry.data.date;
+
+const have = langsOf(all, note.slug);
+const others = LANGS.filter((l) => l.code !== lang && have.includes(l.code));
+/*
+ * Base writes hreflang alternates and the language switch for all three languages at the same path.
+ * When this note is missing in a language, point Base at the journal's front page instead, which
+ * exists in every language, so no link leads to a missing page. See the report for the Base change.
+ */
+const complete = have.length === LANGS.length;
+const basePath = complete ? `journal/${note.slug}/` : 'journal/';
+
+const same = all.filter((n) => n.lang === lang);
+const { earlier, later } = neighbours(same, same.findIndex((n) => n.slug === note.slug));
+
+const minutes = readingMinutes(note.entry.body ?? '', lang);
+const byline = author === 'leila' ? fullName(lang) : d.kind.site;
+
+/*
+ * The Markdown renderer writes footnote labels in English. Put them in the reader's language,
+ * and let a wide table scroll on its own instead of widening the page.
+ */
+const html = (note.entry.rendered?.html ?? '')
+  .replace(/(<h2[^>]*id="footnote-label"[^>]*>)[^<]*(<\/h2>)/, `$1${d.article.footnotes}$2`)
+  .replace(/aria-label="Back to reference ([^"]+)"/g, (_, n: string) => `aria-label="${fill(lang, d.article.backref, { n: Number(n.split('-')[0]) || n })}"`)
+  .replace(/(<a[^>]*data-footnote-ref[^>]*>)(\d+)(<\/a>)/g, (_, a: string, n: string, b: string) => a + num(lang, Number(n)) + b)
+  // Licence names do not break across lines.
+  .replace(/CC BY(-SA)? (\d\.\d)/g, '<span class="nobr">$&</span>')
+  .replace(/<table>/g, '<div class="table-scroll"><table>')
+  .replace(/<\/table>/g, '</table></div>');
+const feed = href(lang, 'journal/feed.xml');
+---
+<Base lang={lang} path={basePath} title={title} description={summary}>
+  <Fragment slot="head">
+    <link rel="alternate" type="application/rss+xml" title={d.index.feedTitle} href={feed} />
+    <meta property="article:published_time" content={isoDay(day)} />
+  </Fragment>
+
+  <article class="paper">
+    <header class="head wrap">
+      <a class="back" href={href(lang, 'journal/')}><Arrow /><span>{d.article.back}</span></a>
+      <h1 class="display title">{title}</h1>
+      <p class="standfirst">{summary}</p>
+    </header>
+
+    <div class="wrap body">
+      <aside class="meta" aria-label={title}>
+        <dl>
+          <div><dt>{d.article.by}</dt><dd>{byline}</dd></div>
+          <div><dt>{d.article.published}</dt><dd><time datetime={isoDay(day)}>{date(lang, day.toISOString())}</time></dd></div>
+          <div><dt>{d.article.reading}</dt><dd>{fill(lang, d.article.minutes, { n: minutes })}</dd></div>
+          {others.length > 0 && (
+            <div>
+              <dt>{d.article.alsoIn}</dt>
+              <dd>
+                <ul class="langs" role="list">
+                  {others.map((l) => {
+                    const t = all.find((n) => n.slug === note.slug && n.lang === l.code)!;
+                    return (
+                      <li>
+                        <a href={href(l.code, `journal/${note.slug}/`)} hreflang={l.hreflang} lang={l.code} rel="alternate">
+                          <span class="lang-name">{l.name}</span>
+                          <span class="lang-title"><bdi dir={langInfo(l.code).dir}>{t.entry.data.title}</bdi></span>
+                        </a>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </dd>
+            </div>
+          )}
+        </dl>
+      </aside>
+
+      <div class="prose" set:html={html} />
+    </div>
+
+    <nav class="wrap turn" aria-label={d.index.title}>
+      {(earlier || later) && <>
+      {earlier ? (
+        <a class="step earlier" href={href(lang, `journal/${earlier.slug}/`)}>
+          <span class="step-label">{d.article.earlier}</span>
+          <span class="step-title display">{earlier.entry.data.title}</span>
+        </a>
+      ) : <span class="step empty" aria-hidden="true"></span>}
+      {later ? (
+        <a class="step later" href={href(lang, `journal/${later.slug}/`)}>
+          <span class="step-label">{d.article.later}</span>
+          <span class="step-title display">{later.entry.data.title}</span>
+        </a>
+      ) : <span class="step empty" aria-hidden="true"></span>}
+      </>}
+      <a class="all link" href={href(lang, 'journal/')}>{d.article.back}<Arrow /></a>
+    </nav>
+  </article>
+</Base>
+
+<style>
+  article { padding-block: calc(var(--bar) + clamp(2.5rem, 6vw, 5.5rem)) clamp(4rem, 9vw, 8rem); }
+
+  /* ---- header: the title runs wide, the standfirst sits on the reading column ---- */
+  .head { display: grid; grid-template-columns: var(--side) minmax(0, 1fr); column-gap: var(--col-gap); --side: 13rem; --col-gap: clamp(2rem, 5vw, 5rem); }
+  .head > * { grid-column: 2; }
+  .back {
+    display: inline-flex; align-items: center; gap: 0.6rem; justify-self: start;
+    color: var(--muted); text-decoration: none; font-size: 0.92rem; font-weight: 600; margin-bottom: clamp(1.5rem, 3vw, 2.4rem);
+  }
+  .back :global(.arrow) { scale: -1 1; transition: transform 0.3s var(--ease); }
+  :global([dir='rtl']) .back :global(.arrow) { scale: 1 1; }
+  .back:hover { color: var(--fg); }
+  .back:hover :global(.arrow) { transform: translateX(-4px); }
+  :global([dir='rtl']) .back:hover :global(.arrow) { transform: translateX(4px); }
+  .title { font-size: clamp(2.8rem, 7vw, 6.2rem); line-height: 0.98; max-width: 16ch; margin-inline-start: -0.03em; }
+  :global(html[lang='fa']) .title { font-size: clamp(2.9rem, 7vw, 6.2rem); line-height: 1.45; max-width: 15ch; margin-inline-start: 0; }
+  .standfirst {
+    margin-top: clamp(1.4rem, 3vw, 2.2rem); max-width: 34rem;
+    font-family: var(--font-display); font-optical-sizing: auto; font-style: italic;
+    font-size: clamp(1.3rem, 2vw, 1.6rem); line-height: 1.4; color: var(--fg); text-wrap: pretty;
+  }
+  :global(html[lang='fa']) .standfirst { font-family: var(--font-body-fa); font-style: normal; font-weight: 300; font-size: clamp(1.2rem, 1.9vw, 1.45rem); line-height: 1.95; }
+
+  /* ---- body: a margin column for the facts of the note, then the text ---- */
+  .body {
+    display: grid; grid-template-columns: var(--side) minmax(0, 1fr); column-gap: var(--col-gap); --side: 13rem; --col-gap: clamp(2rem, 5vw, 5rem);
+    margin-top: clamp(2.5rem, 6vw, 4.5rem); padding-top: clamp(2rem, 4vw, 3rem); border-top: 1px solid var(--fg);
+  }
+  .meta { align-self: start; position: sticky; top: calc(var(--bar) + 1.5rem); }
+  .meta dl { margin: 0; display: grid; gap: 1.1rem; }
+  .meta dt { font-size: 0.72rem; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); }
+  :global(html[lang='fa']) .meta dt { font-size: 0.88rem; letter-spacing: 0; font-weight: 500; }
+  .meta dd { margin: 0.15rem 0 0; font-size: 0.98rem; line-height: 1.45; }
+  :global(html[lang='fa']) .meta dd { line-height: 1.8; }
+  .langs { display: grid; gap: 0.7rem; margin-top: 0.3rem; }
+  .langs a { display: grid; text-decoration: none; color: var(--fg); }
+  .lang-name { font-size: 0.86rem; color: var(--muted); }
+  .lang-title { font-family: var(--font-display); font-size: 1.08rem; line-height: 1.25; text-decoration: underline; text-decoration-thickness: 1px; text-decoration-color: var(--line); text-underline-offset: 0.2em; }
+  .langs a[lang='fa'] { font-family: var(--font-body-fa); }
+  .langs a[lang='fa'] .lang-title { font-family: var(--font-display-fa); font-weight: 700; font-size: 1.2rem; line-height: 1.7; }
+  .langs a:hover .lang-title { text-decoration-color: currentColor; }
+
+  /* ---- turning the page ---- */
+  .turn {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 0 clamp(2rem, 5vw, 5rem);
+    margin-top: clamp(4rem, 9vw, 7rem); border-top: 1px solid var(--fg);
+  }
+  .step { display: grid; gap: 0.5rem; align-content: start; padding-block: 1.6rem 2rem; text-decoration: none; color: var(--fg); }
+  .step.later { text-align: end; }
+  .step-label { font-size: 0.78rem; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); }
+  :global(html[lang='fa']) .step-label { font-size: 0.92rem; letter-spacing: 0; font-weight: 500; }
+  .step-title { font-size: clamp(1.5rem, 2.6vw, 2.2rem); line-height: 1.1; }
+  :global(html[lang='fa']) .step-title { line-height: 1.6; }
+  .step:hover .step-title { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.16em; }
+  .all { grid-column: 1 / -1; justify-self: start; display: inline-flex; align-items: center; gap: 0.6rem; margin-top: 1rem; }
+
+  @media (max-width: 900px) {
+    .head, .body { grid-template-columns: minmax(0, 1fr); }
+    .head > * { grid-column: 1; }
+    .meta { position: static; padding-bottom: 1.6rem; margin-bottom: 2rem; border-bottom: 1px solid var(--line); }
+    .meta dl { grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: 1rem 1.5rem; }
+    .meta dl > div:last-child:nth-child(4) { grid-column: 1 / -1; }
+    .langs { grid-auto-flow: row; }
+  }
+  @media (max-width: 560px) {
+    .turn { grid-template-columns: 1fr; }
+    .step.later { text-align: start; border-top: 1px solid var(--line); }
+    .step.empty { display: none; }
+  }
+</style>

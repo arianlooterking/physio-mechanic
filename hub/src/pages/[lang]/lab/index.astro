@@ -1,0 +1,101 @@
+---
+/** The lab's front page: the one simulation that works, and an honest list of what is being built. */
+import Base from '../../../layouts/Base.astro';
+import Arrow from '../../../components/Arrow.astro';
+import { LANG_CODES, type Lang } from '../../../i18n/langs';
+import { href, locale } from '../../../i18n';
+import { lab } from '../../../i18n/dict/lab';
+import { elbow } from '../../../lab/elbow';
+import { elbowFigure, resolve, viewBox } from '../../../lab/elbow-figure';
+import { labFormat, put } from '../../../lab/format';
+import { toSvgString } from '../../../lab/svg';
+import '../../../lab/lab.css';
+
+export function getStaticPaths() {
+  return LANG_CODES.map((lang) => ({ params: { lang } }));
+}
+const lang = Astro.params.lang as Lang;
+const d = lab[lang];
+const e = d.elbow;
+const fmt = labFormat(locale(lang));
+const p = resolve({ load: 5, flexion: 90 });
+const r = elbow(p);
+const words = { ...e.legend, N: e.units.N, cm: e.units.cm, kg: e.units.kg };
+const drawing = toSvgString(elbowFigure(p, { words, fmt, compact: true, rtl: lang === 'fa' }).nodes);
+const facts = put(d.index.facts, { kg: fmt.one(p.load), deg: fmt.whole(p.flexion), m: fmt.whole(r.muscle), j: fmt.whole(r.joint) });
+const planned = (['hip', 'knee', 'spine'] as const).map((k) => d.index.items[k]);
+---
+<Base lang={lang} path="lab/" title={d.index.title} description={d.index.description} tone="paper">
+  <section class="paper head">
+    <div class="wrap">
+      <h1 class="display title">{d.index.title}</h1>
+      <p class="lede">{d.index.lede}</p>
+    </div>
+  </section>
+
+  <section class="saffron live" aria-labelledby="elbow-name">
+    <a class="wrap feature" href={href(lang, 'lab/elbow/')}>
+      <div class="words">
+        <p class="eyebrow">{d.index.live}</p>
+        <h2 class="display h1" id="elbow-name">{e.title}</h2>
+        <p class="lede">{e.lede}</p>
+        <p class="facts">{facts}</p>
+        <span class="btn">{d.index.open}<Arrow /></span>
+      </div>
+      <svg class="ef compact drawing" viewBox={viewBox(true)} aria-hidden="true" set:html={drawing} />
+    </a>
+  </section>
+
+  <section class="paper next" aria-labelledby="next">
+    <div class="wrap grid">
+      <div class="side">
+        <h2 class="display h2" id="next">{d.index.planned}</h2>
+        <p class="note">{d.index.plannedNote}</p>
+      </div>
+      <ul class="rows" role="list">
+        {planned.map((it) => (
+          <li>
+            <h3 class="display name">{it.name}</h3>
+            <p>{it.line}</p>
+          </li>
+        ))}
+      </ul>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .head { padding-block: calc(var(--bar) + clamp(3rem, 9vw, 7rem)) clamp(3rem, 7vw, 5.5rem); }
+  .head .wrap { display: grid; gap: 1.6rem; }
+  .title { font-size: clamp(4rem, 13vw, 11rem); line-height: 0.9; }
+  :global(html[lang='fa']) .title { font-size: clamp(4rem, 12vw, 10rem); line-height: 1.3; }
+  .head .lede { max-width: 38rem; color: var(--fg); }
+
+  .live { padding-block: clamp(3.5rem, 8vw, 6.5rem); }
+  .feature { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 2rem clamp(2rem, 6vw, 6rem); align-items: center; color: inherit; text-decoration: none; }
+  .words { display: grid; gap: 1.3rem; justify-items: start; }
+  .words .lede { color: var(--fg); }
+  .facts { font-weight: 600; max-width: 32rem; padding-top: 1rem; border-top: 1px solid var(--line); text-wrap: pretty; }
+  .drawing { max-width: 30rem; justify-self: center; transition: transform 0.6s var(--ease); }
+  .feature:hover .drawing { transform: translateY(-0.4rem); }
+  .feature:hover .btn { background: transparent; color: var(--fg); }
+  .feature:hover :global(.arrow) { transform: translateX(4px); }
+  :global([dir='rtl']) .feature:hover :global(.arrow) { transform: translateX(-4px); }
+  .feature:focus-visible { outline-offset: 1.2rem; }
+
+  .next { padding-block: clamp(4rem, 9vw, 7rem); }
+  .grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2.2fr); gap: 2rem clamp(2rem, 6vw, 6rem); align-items: start; }
+  .side { display: grid; gap: 1rem; }
+  .note { color: var(--muted); max-width: 22rem; }
+  .rows { border-top: 1px solid var(--fg); margin: 0; }
+  .rows li { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1.3fr); gap: 0.5rem 2rem; align-items: baseline; padding-block: clamp(1.1rem, 2.4vw, 1.8rem); border-bottom: 1px solid var(--line); }
+  .rows .name { font-size: clamp(1.7rem, 3vw, 2.6rem); line-height: 1.05; color: color-mix(in srgb, var(--fg) 45%, transparent); }
+  :global(html[lang='fa']) .rows .name { font-size: clamp(1.8rem, 3.2vw, 2.8rem); line-height: 1.5; }
+  .rows p { color: var(--muted); text-wrap: pretty; }
+
+  @media (max-width: 900px) {
+    .feature, .grid { grid-template-columns: 1fr; }
+    .drawing { max-width: 22rem; }
+    .rows li { grid-template-columns: 1fr; }
+  }
+</style>

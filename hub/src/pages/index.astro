@@ -1,19 +1,25 @@
 ---
 // The bare address picks a language: the reader's last choice, else their
 // browser's language, else Persian. Without JavaScript the three links still work.
-import '@fontsource-variable/estedad/wght.css';
-import '@fontsource-variable/readex-pro/full.css';
+import '@fontsource-variable/bodoni-moda/opsz.css';
+import '@fontsource/amiri/arabic-400.css';
+import '@fontsource/amiri/arabic-700.css';
+import '@fontsource-variable/hanken-grotesk/wght.css';
+import '@fontsource-variable/vazirmatn/wght.css';
 import '../styles/global.css';
 import { LANGS, DEFAULT_LANG } from '../i18n/langs';
-import { DICTS } from '../i18n';
+import { common } from '../i18n/dict/common';
+import { fullName } from '../site/site';
 const codes = LANGS.map((l) => l.code);
 ---
 <!doctype html>
-<html lang={DEFAULT_LANG} dir="rtl">
+<html lang={DEFAULT_LANG} dir="rtl" data-root="/">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>{DICTS.fa.meta.title} · {DICTS.tr.meta.title} · {DICTS.en.meta.title}</title>
+    <title>{fullName('en')} · {fullName('fa')}</title>
+    <meta name="description" content={common.en.site.description} />
+    <meta name="theme-color" content="#0f1a45" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     {LANGS.map((l) => <link rel="alternate" hreflang={l.hreflang} href={`/${l.code}/`} />)}
     <link rel="alternate" hreflang="x-default" href="/" />
@@ -22,30 +28,34 @@ const codes = LANGS.map((l) => l.code);
         var pick = null;
         try { pick = localStorage.getItem('lang'); } catch (e) {}
         if (codes.indexOf(pick) < 0) {
+          pick = null;
           var prefs = navigator.languages || [navigator.language || ''];
           for (var i = 0; i < prefs.length && !pick; i++) {
             var c = String(prefs[i]).slice(0, 2).toLowerCase();
             if (codes.indexOf(c) >= 0) pick = c;
           }
         }
-        location.replace('/' + (codes.indexOf(pick) >= 0 ? pick : fallback) + '/');
+        var home = document.documentElement.getAttribute('data-root') || '/';
+        location.replace(home + (pick || fallback) + '/');
       })();
     </script>
   </head>
-  <body>
+  <body class="night">
     <main class="pick">
       {LANGS.map((l) => (
         <a href={`/${l.code}/`} lang={l.code} dir={l.dir}>
-          <strong>{l.name}</strong>
-          <span>{DICTS[l.code].picker.title}</span>
+          <strong class="display">{fullName(l.code, false)}</strong>
+          <span>{l.name} · {common[l.code].picker.title}</span>
         </a>
       ))}
     </main>
     <style>
-      .pick { min-height: 100vh; display: grid; place-content: center; gap: 1rem; padding: 2rem; }
-      .pick a { display: grid; gap: .2rem; padding: 1rem 1.6rem; border: 1px solid var(--line); border-radius: 14px; background: var(--card); text-decoration: none; min-width: 16rem; }
-      .pick a[lang='fa'] { font-family: var(--font-fa); }
-      .pick span { color: var(--muted); font-size: .9rem; }
+      .pick { min-height: 100vh; display: grid; place-content: center; gap: 1.4rem; padding: 2rem; }
+      .pick a { display: grid; gap: 0.2rem; padding: 1.2rem 0; border-bottom: 1px solid var(--line); text-decoration: none; min-width: min(80vw, 24rem); }
+      .pick strong { font-size: 2.4rem; font-weight: 500; }
+      .pick a[lang='fa'] { font-family: var(--font-body-fa); }
+      .pick a[lang='fa'] strong { font-family: var(--font-display-fa); font-weight: 400; font-size: 2.7rem; line-height: 1.5; }
+      .pick span { color: var(--muted); font-size: 0.92rem; }
     </style>
   </body>
 </html>

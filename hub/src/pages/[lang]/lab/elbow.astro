@@ -1,0 +1,289 @@
+---
+/** The lab's first simulation: the elbow holding a weight, as a free-body diagram you can move. */
+import Base from '../../../layouts/Base.astro';
+import Arrow from '../../../components/Arrow.astro';
+import { LANG_CODES, type Lang } from '../../../i18n/langs';
+import { href, locale } from '../../../i18n';
+import { lab } from '../../../i18n/dict/lab';
+import { elbow, ELBOW_DEFAULTS, ELBOW_LIMITS, forearmCentreFor } from '../../../lab/elbow';
+import { elbowFigure, resolve, viewBox } from '../../../lab/elbow-figure';
+import { elbowChart, chartViewBox } from '../../../lab/elbow-chart';
+import { EQ_UNITS, equationValues, readouts } from '../../../lab/elbow-text';
+import { labFormat, put, symbolsHtml, leadSentence } from '../../../lab/format';
+import { toSvgString } from '../../../lab/svg';
+import '../../../lab/lab.css';
+
+export function getStaticPaths() {
+  return LANG_CODES.map((lang) => ({ params: { lang } }));
+}
+const lang = Astro.params.lang as Lang;
+const d = lab[lang].elbow;
+const rtl = lang === 'fa';
+const fmt = labFormat(locale(lang));
+
+const START = { load: 5, flexion: 90 };
+const p = resolve({ ...START, forearmCentre: forearmCentreFor(ELBOW_DEFAULTS.hand) });
+const r = elbow(p);
+const words = { ...d.legend, N: d.units.N, cm: d.units.cm, kg: d.units.kg };
+const figure = toSvgString(elbowFigure(p, { words, fmt, rtl }).nodes);
+const chart = toSvgString(elbowChart(p, { words: { ...d.chart, N: d.units.N }, fmt, rtl }));
+const t = readouts(p, r, fmt);
+const eq = equationValues(p, r, fmt, EQ_UNITS);
+const L = ELBOW_LIMITS;
+
+// Sliders show centimetres for lengths.
+const sliders = {
+  load: { min: L.load.min, max: L.load.max, step: L.load.step, value: START.load, unit: d.units.kg },
+  flexion: { min: L.flexion.min, max: L.flexion.max, step: L.flexion.step, value: START.flexion, unit: d.units.deg },
+  hand: { min: L.hand.min * 100, max: L.hand.max * 100, step: L.hand.step * 100, value: ELBOW_DEFAULTS.hand * 100, unit: d.units.cm },
+  insertion: { min: L.insertion.min * 100, max: L.insertion.max * 100, step: L.insertion.step * 100, value: ELBOW_DEFAULTS.insertion * 100, unit: d.units.cm },
+  forearmWeight: { min: L.forearmWeight.min, max: L.forearmWeight.max, step: L.forearmWeight.step, value: ELBOW_DEFAULTS.forearmWeight, unit: d.units.N },
+};
+const main = [['load', d.controls.load], ['flexion', d.controls.flexion]] as const;
+const anatomy = [['hand', d.controls.hand], ['insertion', d.controls.insertion], ['forearmWeight', d.controls.forearmWeight]] as const;
+const key = [['muscle', 'M', d.legend.muscle], ['joint', 'J', d.legend.joint], ['load', 'P', d.legend.load], ['forearm', 'W', d.legend.forearm], ['lever', 'd, x', d.legend.lever]] as const;
+const limits = [d.explain.limits.others, d.explain.limits.cocontraction, d.explain.limits.movement, d.explain.limits.anatomy].map(leadSentence);
+---
+<Base lang={lang} path="lab/elbow/" title={d.title} description={d.description} tone="paper">
+  <article class="paper">
+    <header class="head wrap">
+      <div>
+        <p class="eyebrow"><a class="crumb" href={href(lang, 'lab/')}>{d.crumb}</a></p>
+        <h1 class="display h2">{d.title}</h1>
+      </div>
+      <p class="lede">{d.lede}</p>
+    </header>
+
+    <section class="sim wrap" data-sim aria-labelledby="sim-read">
+      <figure class="plate">
+        <figcaption class="hint">{d.hint}</figcaption>
+        <div class="art" dir="ltr">
+          <svg class="ef" viewBox={viewBox()} role="img" aria-label={d.figureLabel} data-figure set:html={figure} />
+        </div>
+        <ul class="key" role="list">
+          {key.map(([k, sym, text]) => <li><i class={`sw sw-${k}`}></i><b class="latin">{sym}</b><span>{text}</span></li>)}
+        </ul>
+      </figure>
+
+      <div class="panel">
+        <div class="read">
+          <h2 class="visually-hidden" id="sim-read">{d.read.title}</h2>
+          <p class="big">
+            <span class="label">{d.read.muscle}</span>
+            <span class="figure"><output class="num display" data-out="muscle" aria-live="polite">{t.muscle}</output><span class="unit">{d.units.N}</span></span>
+          </p>
+          <p class="ratio" data-out="ratio" aria-live="polite">{t.ratio === null ? d.read.empty : put(d.read.ratio, { n: t.ratio })}</p>
+          <dl class="rows">
+            <div><dt><i class="sw sw-joint"></i>{d.read.joint}</dt><dd><output class="num" data-out="joint">{t.joint}</output> <span>{d.units.N}</span></dd></div>
+            <div><dt><i class="sw sw-lever"></i>{d.read.momentArm}</dt><dd><output class="num" data-out="momentArm">{t.momentArm}</output> <span>{d.units.cm}</span></dd></div>
+            <div><dt>{d.read.moment}</dt><dd><output class="num" data-out="moment">{t.moment}</output> <span>{d.units.Nm}</span></dd></div>
+          </dl>
+        </div>
+
+        <fieldset class="knobs">
+          <legend class="visually-hidden">{d.controls.legend}</legend>
+          {main.map(([k, text]) => {
+            const s = sliders[k];
+            return (
+              <div class="knob">
+                <label for={`in-${k}`}>{text}</label>
+                {s.unit === '°'
+                  ? <span class="val" dir="ltr"><output class="num" for={`in-${k}`} data-out={k}>{t[k]}</output><span class="u">°</span></span>
+                  : <span class="val"><output class="num" for={`in-${k}`} data-out={k}>{t[k]}</output> <span class="u">{s.unit}</span></span>}
+                <input id={`in-${k}`} type="range" min={s.min} max={s.max} step={s.step} value={s.value} data-in={k} aria-valuetext={`${t[k]}${s.unit === '°' ? '' : ' '}${s.unit}`} />
+              </div>
+            );
+          })}
+        </fieldset>
+
+        <fieldset class="knobs anatomy">
+          <legend>{d.controls.anatomy}</legend>
+          <p class="note">{d.controls.anatomyNote}</p>
+          {anatomy.map(([k, text]) => {
+            const s = sliders[k];
+            return (
+              <div class="knob small">
+                <label for={`in-${k}`}>{text}</label>
+                <span class="val"><output class="num" for={`in-${k}`} data-out={k}>{t[k]}</output> <span class="u">{s.unit}</span></span>
+                <input id={`in-${k}`} type="range" min={s.min} max={s.max} step={s.step} value={s.value} data-in={k} aria-valuetext={`${t[k]} ${s.unit}`} />
+              </div>
+            );
+          })}
+          <button class="btn ghost reset" type="button" data-reset>{d.controls.reset}</button>
+        </fieldset>
+      </div>
+
+      <div class="range">
+        <h2 class="display h3">{d.chart.title}</h2>
+        <p class="caption">{d.chart.caption}</p>
+        <svg class="ec" viewBox={chartViewBox()} role="img" aria-label={d.chart.label} data-chart set:html={chart} />
+      </div>
+    </section>
+
+    <section class="explain wrap" aria-labelledby="how">
+      <h2 class="display h2" id="how">{d.explain.title}</h2>
+
+      <div class="part">
+        <h3 class="display h3">{d.explain.lever.title}</h3>
+        <div class="text">
+          <p>{d.explain.lever.p1}</p>
+          <p>{d.explain.lever.p2}</p>
+          <p>{d.explain.lever.p3}</p>
+        </div>
+      </div>
+
+      <div class="part">
+        <h3 class="display h3">{d.explain.equations.title}</h3>
+        <div class="text">
+          <p set:html={symbolsHtml(d.explain.equations.intro)} />
+          <div class="eqs">
+            <div class="eq" dir="ltr">
+              <p class="eq-name" dir="auto">{d.explain.equations.moments}</p>
+              <p><span class="op">Σ</span><var>M</var> = 0</p>
+              <p><var>M</var> · <var>d</var> = <var>P</var> · <var>x</var><sub>P</sub> + <var>W</var> · <var>x</var><sub>W</sub></p>
+              <p class="sub"><var>M</var> × <span data-eq="d">{eq.d}</span> = <span data-eq="P">{eq.P}</span> × <span data-eq="xP">{eq.xP}</span> + <span data-eq="W">{eq.W}</span> × <span data-eq="xW">{eq.xW}</span></p>
+              <p class="res"><var>M</var> = <span data-eq="sum">{eq.sum}</span> ÷ <span data-eq="d">{eq.d}</span> = <strong class="c-muscle" data-eq="M">{eq.M}</strong></p>
+            </div>
+            <div class="eq" dir="ltr">
+              <p class="eq-name" dir="auto">{d.explain.equations.forces}</p>
+              <p><span class="op">Σ</span><var class="vec">F</var> = 0 : <var class="vec">J</var> + <var class="vec">M</var> + <var class="vec">P</var> + <var class="vec">W</var> = 0</p>
+              <p class="sub"><var>J</var><sub>x</sub> = −<var>M</var><sub>x</sub> = <span data-eq="Jx">{eq.Jx}</span></p>
+              <p class="sub"><var>J</var><sub>y</sub> = <var>P</var> + <var>W</var> − <var>M</var><sub>y</sub> = <span data-eq="P">{eq.P}</span> + <span data-eq="W">{eq.W}</span> − <span data-eq="My">{eq.My}</span> = <span data-eq="Jy">{eq.Jy}</span></p>
+              <p class="res"><var>J</var> = √(<var>J</var><sub>x</sub>² + <var>J</var><sub>y</sub>²) = <strong class="c-joint" data-eq="J">{eq.J}</strong></p>
+            </div>
+          </div>
+          <p class="where" set:html={symbolsHtml(d.explain.equations.where)} />
+        </div>
+      </div>
+
+      <div class="part">
+        <h3 class="display h3">{d.explain.limits.title}</h3>
+        <ul class="text limits" role="list">
+          {limits.map(([lead, rest]) => <li><strong>{lead}</strong> {rest}</li>)}
+        </ul>
+      </div>
+
+      <footer class="source">
+        <p>{d.explain.check}</p>
+        <p><span class="eyebrow">{d.explain.source}</span> {d.explain.citeLead}{lang === 'fa' ? '،' : ':'} <span dir="ltr" lang="en">{d.explain.citation}</span></p>
+        <a class="link back" href={href(lang, 'lab/')}>{d.back}<Arrow /></a>
+      </footer>
+    </section>
+  </article>
+</Base>
+
+<script>
+  import { startElbowSim } from '../../../lab/elbow-sim';
+  const root = document.querySelector<HTMLElement>('[data-sim]');
+  if (root) startElbowSim(root);
+</script>
+
+<style>
+  .head { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(17rem, 1fr); gap: 1.2rem clamp(2rem, 5vw, 5rem); align-items: end; padding-block: calc(var(--bar) + clamp(1.5rem, 4vw, 3rem)) clamp(1.5rem, 3vw, 2.2rem); }
+  .head > div { display: grid; gap: 0.8rem; }
+  .head h1 { max-width: 18ch; }
+  .head .lede { font-size: 1.05rem; }
+  .crumb { color: var(--muted); text-decoration: none; border-bottom: 1px solid var(--line); }
+  .crumb:hover { color: var(--fg); border-color: var(--fg); }
+
+  /* ---- the bench: plate, panel, range ---- */
+  .sim {
+    display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(17rem, 1fr); gap: 2.5rem clamp(2rem, 5vw, 5rem);
+    align-items: start; border-top: 1px solid var(--fg); padding-top: clamp(1.2rem, 2vw, 1.8rem);
+  }
+  .plate { display: grid; gap: 1rem; }
+  .hint { font-size: 0.9rem; color: var(--muted); max-width: 40rem; }
+  .key { display: none; }
+  .art { overflow: clip; }
+
+  .panel { display: grid; gap: 2.2rem; position: sticky; top: 1.5rem; }
+  .label { display: block; font-size: 0.9rem; font-weight: 600; }
+  .big .figure { display: flex; align-items: baseline; gap: 0.5rem; }
+  .big .num { font-size: clamp(4rem, 8vw, 7rem); line-height: 1; color: var(--madder-deep); font-variant-numeric: tabular-nums lining-nums; }
+  :global(html[lang='fa']) .big .num { line-height: 1.25; }
+  .big .unit { font-weight: 600; }
+  .ratio { font-weight: 600; margin-top: 0.4rem; text-wrap: pretty; }
+  .rows { margin: 1.2rem 0 0; border-top: 1px solid var(--fg); }
+  .rows > div { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; padding-block: 0.7rem; border-bottom: 1px solid var(--line); }
+  .rows dt { display: flex; align-items: center; gap: 0.6rem; font-size: 0.95rem; }
+  .rows dd { margin: 0; white-space: nowrap; }
+  .rows .num { font-size: 1.35rem; font-weight: 600; }
+
+  .sw { display: inline-block; width: 1.4rem; height: 4px; flex: none; }
+  .sw-muscle { background: var(--madder-deep); }
+  .sw-joint { background: var(--lapis); }
+  .sw-load { background: var(--ink); }
+  .sw-forearm { background: color-mix(in srgb, var(--ink) 58%, var(--paper)); }
+  .sw-lever { background: var(--peridot-ink); height: 2px; }
+
+  .knobs { border: 0; margin: 0; padding: 0; display: grid; gap: 1.3rem; min-width: 0; }
+  .knob { display: grid; grid-template-columns: 1fr auto; gap: 0.2rem 0.8rem; align-items: baseline; }
+  .knob label { font-weight: 600; font-size: 0.95rem; }
+  .knob .val { font-weight: 600; white-space: nowrap; }
+  .knob .val .num { font-size: 1.15rem; }
+  .knob .u { font-weight: 500; }
+  .knob input { grid-column: 1 / -1; width: 100%; margin: 0.35rem 0 0; appearance: none; -webkit-appearance: none; height: 1.8rem; background: transparent; cursor: pointer; }
+  .knob input::-webkit-slider-runnable-track { height: 2px; background: var(--ink); }
+  .knob input::-moz-range-track { height: 2px; background: var(--ink); }
+  .knob input::-webkit-slider-thumb { -webkit-appearance: none; width: 1.5rem; height: 1.5rem; border-radius: 50%; background: var(--ink); border: 0; margin-top: calc(-0.75rem + 1px); transition: transform 0.2s var(--ease); }
+  .knob input::-moz-range-thumb { width: 1.5rem; height: 1.5rem; border-radius: 50%; background: var(--ink); border: 0; }
+  .knob input:hover::-webkit-slider-thumb, .knob input:focus-visible::-webkit-slider-thumb { transform: scale(1.18); }
+  .knob input:focus-visible { outline-offset: 2px; }
+  .knob.small label { font-weight: 500; font-size: 0.9rem; }
+  .knob.small .val .num { font-size: 1rem; }
+  .knob.small input::-webkit-slider-thumb { width: 1.1rem; height: 1.1rem; margin-top: calc(-0.55rem + 1px); }
+  .knob.small input::-moz-range-thumb { width: 1.1rem; height: 1.1rem; }
+  .anatomy { border-top: 1px solid var(--line); padding-top: 1.2rem; gap: 1rem; }
+  .anatomy legend { float: inline-start; width: 100%; font-size: 0.78rem; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; color: var(--muted); padding: 0; }
+  :global(html[lang='fa']) .anatomy legend { font-size: 0.95rem; letter-spacing: 0; font-weight: 500; }
+  .anatomy .note { font-size: 0.85rem; color: var(--muted); }
+  .reset { justify-self: start; padding: 0.6rem 1.1rem; font-size: 0.9rem; }
+
+  .range { grid-column: 1; display: grid; gap: 0.5rem; border-top: 1px solid var(--line); padding-top: 2rem; }
+  .range .caption { color: var(--muted); font-size: 0.95rem; margin-bottom: 1rem; }
+  .range .ec { max-width: 64rem; }
+
+  /* ---- how it works ---- */
+  .explain { padding-block: clamp(4rem, 9vw, 7rem) clamp(4rem, 8vw, 6rem); display: grid; gap: 0; }
+  .explain > h2 { margin-bottom: clamp(1.5rem, 4vw, 3rem); }
+  .part { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2.4fr); gap: 1rem clamp(2rem, 6vw, 6rem); padding-block: clamp(1.6rem, 3.5vw, 2.6rem); border-top: 1px solid var(--fg); }
+  .text { display: grid; gap: 1rem; max-width: 44rem; text-wrap: pretty; }
+  .limits { margin: 0; }
+  .limits li { padding-block: 0.2rem; }
+
+  .eqs { display: grid; gap: 1.6rem; margin-block: 0.6rem; }
+  .eq { display: grid; gap: 0.35rem; padding-inline-start: 1.2rem; border-inline-start: 2px solid var(--fg); font-family: var(--font-display); font-size: clamp(1.15rem, 1.8vw, 1.4rem); line-height: 1.5; }
+  .eq p { font-variant-numeric: lining-nums; }
+  .eq var { font-style: italic; font-weight: 600; }
+  .eq sub { font-size: 0.65em; font-style: italic; }
+  .eq .op { margin-inline-end: 0.1em; }
+  .eq .vec { position: relative; }
+  .eq .vec::after { content: ''; position: absolute; left: 0.05em; right: 0; top: 0.05em; height: 1px; background: currentColor; }
+  .eq .sub { font-family: var(--font-body); font-size: 0.86em; color: var(--muted); }
+  .eq .res { font-family: var(--font-body); font-size: 0.86em; }
+  .eq .res strong { font-size: 1.15em; }
+  :global(html[lang='fa']) .eq .sub, :global(html[lang='fa']) .eq .res { font-family: var(--font-body-fa); }
+  .eq-name { font-family: var(--font-body); font-size: 0.8rem; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); text-align: start; }
+  :global(html[lang='fa']) .eq-name { font-family: var(--font-body-fa); font-size: 0.95rem; letter-spacing: 0; text-align: right; }
+  .c-muscle { color: var(--madder-deep); }
+  .c-joint { color: var(--lapis); }
+  .where { font-size: 0.92rem; color: var(--muted); }
+  .text :global(var) { font-family: var(--font-display); font-style: italic; font-weight: 600; }
+
+  .source { display: grid; gap: 0.8rem; border-top: 1px solid var(--fg); padding-top: 1.6rem; font-size: 0.9rem; color: var(--muted); max-width: 60rem; }
+  .source .eyebrow { margin-inline-end: 0.6rem; }
+  .back { justify-self: start; display: inline-flex; gap: 0.5rem; align-items: center; margin-top: 1rem; font-size: 1rem; }
+
+  @media (max-width: 1000px) {
+    .sim, .head { grid-template-columns: 1fr; }
+    .panel { position: static; grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr)); gap: 2rem 3rem; }
+  }
+  @media (max-width: 720px) {
+    /* The legend moves out of the drawing, so its empty corner is cut off. */
+    .art .ef { width: 128%; max-width: none; }
+    .key { display: grid; gap: 0.4rem 1rem; grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr)); font-size: 0.85rem; margin: 0; }
+    .key li { display: flex; align-items: center; gap: 0.5rem; }
+    .key b { font-size: 1.05rem; }
+    .part { grid-template-columns: 1fr; }
+  }
+</style>

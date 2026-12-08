@@ -1,0 +1,334 @@
+---
+import Base from '../../layouts/Base.astro';
+import Arrow from '../../components/Arrow.astro';
+import { LANG_CODES, type Lang } from '../../i18n/langs';
+import { fill, num } from '../../i18n';
+import { credits } from '../../i18n/dict/credits';
+import { splitTemplate, splitLatin } from '../../site/journal';
+import atlas from '../../../public/atlas/atlas.json';
+
+export function getStaticPaths() {
+  return LANG_CODES.map((lang) => ({ params: { lang } }));
+}
+const lang = Astro.params.lang as Lang;
+const d = credits[lang];
+
+/* Licences, sources and names: not translated, isolated inside Persian text. */
+const L = {
+  by: { name: 'CC BY 4.0', url: 'https://creativecommons.org/licenses/by/4.0/' },
+  bySa: { name: 'CC BY-SA 4.0', url: 'https://creativecommons.org/licenses/by-sa/4.0/' },
+  mit: { name: 'MIT', url: 'https://opensource.org/license/mit' },
+  ofl: { name: 'SIL Open Font Licence 1.1', url: 'https://openfontlicense.org/open-font-license-official-text/' },
+};
+const parts = (id: string) => atlas.layers.find((l) => l.id === id)!.parts;
+const n = (v: number) => num(lang, v, { useGrouping: 'min2' });
+const total = parts('bone') + parts('muscle') + parts('nerve');
+
+/** A sentence with {placeholders}; values may be links. In Persian, Latin runs are isolated. */
+type Run = { text: string; latin: boolean; href?: string };
+function rich(template: string, vars: Record<string, string | number | { text: string; href: string }> = {}): Run[] {
+  const runs: Run[] = [];
+  const push = (text: string) => {
+    if (lang === 'fa') runs.push(...splitLatin(text));
+    else runs.push({ text, latin: false });
+  };
+  for (const p of splitTemplate(template)) {
+    if (typeof p === 'string') { push(p); continue; }
+    const v = vars[p.key];
+    if (v === undefined) throw new Error(`Missing {${p.key}} in "${template}"`);
+    if (typeof v === 'object') runs.push({ text: v.text, latin: /[A-Za-z]/.test(v.text), href: v.href });
+    else push(fill(lang, `{${p.key}}`, { [p.key]: typeof v === 'number' ? n(v) : v }));
+  }
+  return runs;
+}
+
+const changes = [
+  d.changes.keep,
+  fill(lang, d.changes.sort, { total: n(total) }),
+  d.changes.weld,
+  d.changes.store,
+  d.changes.colour,
+  fill(lang, d.changes.detail, {
+    figTri: n(335000), atlasTri: n(761000),
+    figMb: num(lang, 1, { minimumFractionDigits: 1 }), atlasMb: num(lang, 2.4, { minimumFractionDigits: 1 }),
+  }),
+];
+
+const files = [
+  { id: 'bone', label: d.files.bone, files: ['atlas-bone.pzb', 'figure-bone.pzb'], licence: L.by },
+  { id: 'muscle', label: d.files.muscle, files: ['atlas-muscle.pzb', 'figure-muscle.pzb'], licence: L.by },
+  { id: 'nerve', label: d.files.nerve, files: ['atlas-nerve.pzb', 'figure-nerve.pzb'], licence: L.bySa },
+  { id: 'catalogue', label: d.files.catalogue, files: ['atlas.json', 'figure.json'], licence: L.bySa },
+];
+
+const software = [
+  { name: 'three.js', url: 'https://threejs.org/', what: d.software.three },
+  { name: 'meshoptimizer', url: 'https://github.com/zeux/meshoptimizer', what: d.software.meshopt },
+  { name: 'Astro', url: 'https://astro.build/', what: d.software.astro },
+];
+
+const faces = [
+  { name: 'Bodoni Moda', by: 'Indestructible Type', role: d.type.bodoni, cls: 'f-bodoni' },
+  { name: 'Hanken Grotesk', by: 'Hanken Design Co.', role: d.type.hanken, cls: 'f-hanken' },
+  { name: 'Amiri', by: 'Khaled Hosny', role: d.type.amiri, cls: 'f-amiri' },
+  { name: 'Vazirmatn', by: 'Saber Rastikerdar', role: d.type.vazir, cls: 'f-vazir' },
+];
+
+const UPSTREAM_Z = 'BodyParts3D - The Database Center for Life Science - CC-BY-SA 2.1 Japan';
+const UPSTREAM_DUNDEE = 'Cranial Nerves and Foramina - by University of Dundee, CAHID - CC-BY 4.0';
+---
+<Base lang={lang} path="credits/" title={d.title} description={d.lede}>
+  <section class="paper page">
+    <div class="wrap">
+      <header class="mast">
+        <h1 class="display title">{d.title}</h1>
+        <p class="lede">{d.lede}</p>
+      </header>
+
+      <!-- ---- anatomy data ---- -->
+      <section class="part" aria-labelledby="anatomy">
+        <div class="part-head">
+          <h2 class="display part-title" id="anatomy">{d.anatomy.title}</h2>
+          <p class="part-intro">{d.anatomy.intro}</p>
+        </div>
+
+        <div class="sources">
+          <article class="source">
+            <h3 class="src-name display"><span class="dots" aria-hidden="true"><i class="bone"></i><i class="muscle"></i></span><bdi dir="ltr">BodyParts3D 4.0</bdi></h3>
+            <p class="what">{d.anatomy.bp3d.what}</p>
+            <dl class="plate">
+              <div><dt>{d.labels.by}</dt><dd><bdi dir="ltr">© The Database Center for Life Science (DBCLS), Japan</bdi></dd></div>
+              <div><dt>{d.labels.licence}</dt><dd><a href={L.by.url}><bdi dir="ltr">{L.by.name}</bdi></a></dd></div>
+              <div><dt>{d.labels.source}</dt><dd class="links">
+                <a href="https://dbarchive.biosciencedbc.jp/en/bodyparts3d/download.html">{d.anatomy.bp3d.dataset}</a>
+                <a href="https://dbarchive.biosciencedbc.jp/en/bodyparts3d/lic.html">{d.anatomy.bp3d.licencePage}</a>
+              </dd></div>
+              <div><dt>{d.labels.paper}</dt><dd><bdi dir="ltr" class="cite">Mitsuhashi N. et al. (2009). BodyParts3D: 3D structure database for anatomical concepts. <i>Nucleic Acids Research</i>. <a href="https://doi.org/10.1093/nar/gkn613">doi.org/10.1093/nar/gkn613</a></bdi></dd></div>
+              <div><dt>{d.labels.used}</dt><dd>{rich(d.anatomy.bp3d.used, { bones: parts('bone'), muscles: parts('muscle') }).map((r) => r.latin ? <bdi dir="ltr" class:list={{ nb: r.text.length < 28 }}>{r.text}</bdi> : r.text)}</dd></div>
+            </dl>
+          </article>
+
+          <article class="source">
+            <h3 class="src-name display"><span class="dots" aria-hidden="true"><i class="bone"></i><i class="muscle"></i></span><bdi dir="ltr">Human Atlas</bdi></h3>
+            <p class="what">{rich(d.anatomy.ha.what, { n: 2234 }).map((r) => r.latin ? <bdi dir="ltr" class:list={{ nb: r.text.length < 28 }}>{r.text}</bdi> : r.text)}</p>
+            <dl class="plate">
+              <div><dt>{d.labels.by}</dt><dd><bdi dir="ltr">Ashe Magalhaes · Copyright (c) 2026 ashemag</bdi></dd></div>
+              <div><dt>{d.labels.licence}</dt><dd><a href={L.mit.url}><bdi dir="ltr">{L.mit.name}</bdi></a></dd></div>
+              <div><dt>{d.labels.source}</dt><dd><a href="https://github.com/ashemag/human-atlas"><bdi dir="ltr">github.com/ashemag/human-atlas</bdi></a></dd></div>
+              <div><dt>{d.labels.used}</dt><dd>{rich(d.anatomy.ha.used).map((r) => r.latin ? <bdi dir="ltr" class:list={{ nb: r.text.length < 28 }}>{r.text}</bdi> : r.text)}</dd></div>
+            </dl>
+          </article>
+
+          <article class="source">
+            <h3 class="src-name display"><span class="dots" aria-hidden="true"><i class="nerve"></i></span><bdi dir="ltr">Z-Anatomy</bdi></h3>
+            <p class="what">{d.anatomy.z.what}</p>
+            <dl class="plate">
+              <div><dt>{d.labels.by}</dt><dd>{rich(d.anatomy.z.by, { models: 'Gauthier Kervyn', fbx: 'Lluís Vinent Juanico' }).map((r) => r.latin ? <bdi dir="ltr" class:list={{ nb: r.text.length < 28 }}>{r.text}</bdi> : r.text)}</dd></div>
+              <div><dt>{d.labels.licence}</dt><dd><a href={L.bySa.url}><bdi dir="ltr">{L.bySa.name}</bdi></a></dd></div>
+              <div><dt>{d.labels.source}</dt><dd class="links">
+                <a href="https://github.com/LluisV/Z-Anatomy"><bdi dir="ltr">github.com/LluisV/Z-Anatomy</bdi></a>
+                <span>{rich(d.anatomy.z.via, { fork: { text: 'github.com/llm-junkie/ha', href: 'https://github.com/llm-junkie/ha' } }).map((r) => r.href ? <a href={r.href}><bdi dir="ltr" class="nb">{r.text}</bdi></a> : r.latin ? <bdi dir="ltr" class:list={{ nb: r.text.length < 28 }}>{r.text}</bdi> : r.text)}</span>
+              </dd></div>
+              <div><dt>{d.labels.used}</dt><dd>{rich(d.anatomy.z.used, { n: parts('nerve') }).map((r) => r.latin ? <bdi dir="ltr" class:list={{ nb: r.text.length < 28 }}>{r.text}</bdi> : r.text)}</dd></div>
+              <div><dt>{d.labels.kept}</dt><dd class="kept">
+                <p>{rich(d.anatomy.z.keptZ).map((r) => r.latin ? <bdi dir="ltr" class:list={{ nb: r.text.length < 28 }}>{r.text}</bdi> : r.text)}</p>
+                <p class="credit" dir="ltr" lang="en">{UPSTREAM_Z}</p>
+                <p>{d.anatomy.z.keptDundee}</p>
+                <p class="credit" dir="ltr" lang="en">{UPSTREAM_DUNDEE}</p>
+              </dd></div>
+            </dl>
+          </article>
+        </div>
+      </section>
+
+      <!-- ---- what changed ---- -->
+      <section class="part" aria-labelledby="changes">
+        <div class="part-head">
+          <h2 class="display part-title" id="changes">{d.changes.title}</h2>
+          <p class="part-intro">{d.changes.intro}</p>
+        </div>
+        <ul class="changes" role="list">
+          {changes.map((c) => <li>{rich(c).map((r) => r.latin ? <bdi dir="ltr" class:list={{ nb: r.text.length < 28 }}>{r.text}</bdi> : r.text)}</li>)}
+        </ul>
+      </section>
+    </div>
+  </section>
+
+  <!-- ---- our files: the one place where the licence a reader must follow is decided ---- -->
+  <section class="night files-block" aria-labelledby="files">
+    <div class="wrap part">
+      <div class="part-head">
+        <h2 class="display part-title" id="files">{d.files.title}</h2>
+        <p class="part-intro">{d.files.intro}</p>
+      </div>
+      <div>
+        <ul class="files" role="list">
+          {files.map((f) => (
+            <li>
+              <span class={`sw ${f.id}`} aria-hidden="true"></span>
+              <span class="f-label">{f.label}</span>
+              <span class="f-files" dir="ltr">{f.files.map((name) => <code>{name}</code>)}</span>
+              <a class="f-lic" href={f.licence.url}><bdi dir="ltr">{f.licence.name}</bdi></a>
+            </li>
+          ))}
+        </ul>
+        <p class="share">{rich(d.files.shareAlike).map((r) => r.latin ? <bdi dir="ltr" class:list={{ nb: r.text.length < 28 }}>{r.text}</bdi> : r.text)}</p>
+        <p class="notice"><a class="link" href="/atlas/ATTRIBUTION.md" type="text/markdown"><span>{d.files.notice}</span> <bdi dir="ltr" class="fname">ATTRIBUTION.md</bdi><Arrow /></a></p>
+        <p class="code-note">{d.files.code}</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="paper page rest">
+    <div class="wrap">
+      <!-- ---- software ---- -->
+      <section class="part" aria-labelledby="software">
+        <div class="part-head"><h2 class="display part-title" id="software">{d.software.title}</h2></div>
+        <ul class="rows" role="list">
+          {software.map((s) => (
+            <li>
+              <a class="r-name" href={s.url}><bdi dir="ltr">{s.name}</bdi></a>
+              <span class="r-what">{s.what}</span>
+              <a class="r-lic" href={L.mit.url}><bdi dir="ltr">{L.mit.name}</bdi></a>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <!-- ---- typefaces, each set in itself ---- -->
+      <section class="part" aria-labelledby="type">
+        <div class="part-head">
+          <h2 class="display part-title" id="type">{d.type.title}</h2>
+          <p class="part-intro">{rich(d.type.intro).map((r) => r.latin ? <bdi dir="ltr" class:list={{ nb: r.text.length < 28 }}>{r.text}</bdi> : r.text)}</p>
+        </div>
+        <ul class="rows faces" role="list">
+          {faces.map((f) => (
+            <li>
+              <span class={`r-name face ${f.cls}`} dir="ltr" lang="en">{f.name}</span>
+              <span class="r-what">{f.role} · <bdi dir="ltr">{f.by}</bdi></span>
+              <a class="r-lic" href={L.ofl.url}><bdi dir="ltr">OFL 1.1</bdi></a>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <!-- ---- the book ---- -->
+      <section class="part" aria-labelledby="book">
+        <div class="part-head"><h2 class="display part-title" id="book">{d.book.title}</h2></div>
+        <div>
+          <p class="part-intro">{d.book.body}</p>
+          <p class="book" dir="ltr" lang="en">Nordin M, Frankel VH. <i>Basic Biomechanics of the Musculoskeletal System</i>, 4th ed. Lippincott Williams &amp; Wilkins, 2012. Chapter 13, the elbow.</p>
+        </div>
+      </section>
+
+      <!-- ---- use ---- -->
+      <section class="part last" aria-labelledby="use">
+        <div class="part-head"><h2 class="display part-title" id="use">{d.use.title}</h2></div>
+        <p class="use display">{d.use.body}</p>
+      </section>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .page { padding-block: calc(var(--bar) + clamp(3rem, 8vw, 7rem)) clamp(3rem, 7vw, 6rem); }
+  .page.rest { padding-top: clamp(1rem, 3vw, 2rem); padding-bottom: clamp(5rem, 10vw, 9rem); }
+
+  .mast { display: grid; gap: clamp(1.4rem, 3vw, 2.2rem); padding-bottom: clamp(2.5rem, 6vw, 4.5rem); }
+  .title { font-size: clamp(3rem, 8.6vw, 8rem); line-height: 0.9; max-width: 12ch; margin-inline-start: -0.035em; }
+  :global(html[lang='fa']) .title { line-height: 1.35; margin-inline-start: 0; padding-bottom: 0.15em; }
+  .mast .lede { color: var(--fg); max-width: 40rem; }
+
+  /* ---- a part: heading in the margin column, matter beside it ---- */
+  .part {
+    display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2.4fr); gap: 1.5rem clamp(2rem, 6vw, 6rem);
+    padding-block: clamp(2.5rem, 5vw, 4rem); border-top: 1px solid var(--fg); align-items: start;
+  }
+  .part-head { display: grid; gap: 0.8rem; position: sticky; top: calc(var(--bar) + 1.5rem); }
+  .part-title { font-size: clamp(1.8rem, 3vw, 2.6rem); line-height: 1.05; }
+  :global(html[lang='fa']) .part-title { line-height: 1.6; }
+  .part-intro { color: var(--muted); font-size: 1rem; text-wrap: pretty; max-width: 26rem; }
+
+  .nb { white-space: nowrap; }
+  a { text-decoration-thickness: 1px; text-underline-offset: 0.2em; }
+  :global(html[lang='fa']) a { text-underline-offset: 0.3em; }
+
+  /* ---- sources, set like the key of an atlas plate ---- */
+  .sources { display: grid; gap: clamp(2.5rem, 5vw, 3.5rem); }
+  .src-name { font-size: clamp(1.9rem, 3.6vw, 3rem); line-height: 1.05; display: flex; align-items: center; gap: 0.9rem; }
+  :global(html[lang='fa']) .src-name { font-family: var(--font-display); font-weight: 500; letter-spacing: -0.01em; line-height: 1.2; }
+  .dots { display: inline-flex; gap: 0.25rem; }
+  .dots i, .sw { display: inline-block; width: 0.6rem; height: 0.6rem; border-radius: 50%; flex: none; }
+  .bone { background: var(--ivory); box-shadow: 0 0 0 1px color-mix(in srgb, var(--ink) 40%, transparent); }
+  .muscle { background: var(--madder); }
+  .nerve { background: var(--saffron); }
+  .what { margin-top: 0.6rem; color: var(--muted); max-width: 38rem; }
+  .plate { margin: 1.4rem 0 0; border-top: 1px solid var(--line); }
+  .plate > div { display: grid; grid-template-columns: 10rem minmax(0, 1fr); gap: 0.3rem 1.5rem; padding-block: 0.8rem; border-bottom: 1px solid var(--line); }
+  .plate dt { font-size: 0.74rem; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); padding-top: 0.25rem; }
+  :global(html[lang='fa']) .plate dt { font-size: 0.9rem; letter-spacing: 0; font-weight: 500; padding-top: 0; }
+  .plate dd { margin: 0; text-wrap: pretty; }
+  .plate .links { display: grid; gap: 0.3rem; justify-items: start; }
+  .cite { display: block; text-align: start; }
+  :global([dir='rtl']) .cite { text-align: left; }
+  .kept { display: grid; gap: 0.4rem; }
+  .credit { font-family: var(--font-body); font-weight: 500; padding: 0.35rem 0.7rem; border-inline-start: 2px solid var(--saffron); background: color-mix(in srgb, var(--saffron) 12%, transparent); margin-bottom: 0.4rem; unicode-bidi: isolate; text-align: left; overflow-wrap: anywhere; }
+
+  /* ---- changes ---- */
+  .changes { border-top: 1px solid var(--line); counter-reset: none; }
+  .changes li { padding-block: 0.9rem; border-bottom: 1px solid var(--line); max-width: 44rem; text-wrap: pretty; }
+
+  /* ---- our files ---- */
+  .files-block { padding-block: clamp(1rem, 3vw, 2rem); }
+  .files-block .part { border-top: 0; padding-block: clamp(3.5rem, 7vw, 6rem); }
+  .files { border-top: 1px solid var(--fg); }
+  .files li {
+    display: grid; grid-template-columns: auto minmax(0, 1.3fr) minmax(0, 1.2fr) 7.5rem; gap: 0.4rem 1.2rem; align-items: baseline;
+    padding-block: 1.1rem; border-bottom: 1px solid var(--line);
+  }
+  .files .sw { transform: translateY(-0.1rem); }
+  .files .sw.bone { box-shadow: none; }
+  .files .sw.catalogue { background: transparent; box-shadow: inset 0 0 0 1px var(--ivory); }
+  .f-label { font-size: 1.1rem; }
+  .f-files { display: flex; flex-wrap: wrap; gap: 0.3rem 0.8rem; justify-content: flex-start; }
+  :global([dir='rtl']) .f-files { justify-content: flex-end; }
+  .f-files code { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 0.82rem; color: var(--muted); }
+  .f-lic { color: var(--peridot); font-weight: 600; white-space: nowrap; justify-self: end; }
+  .share { margin-top: 1.6rem; max-width: 40rem; text-wrap: pretty; }
+  .notice { margin-top: 1.4rem; }
+  .notice .link { display: inline-flex; align-items: center; gap: 0.5rem; }
+  .fname { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 0.9em; font-weight: 500; }
+  .code-note { margin-top: 1.4rem; color: var(--muted); font-size: 0.95rem; }
+
+  /* ---- software and typefaces ---- */
+  .rows { border-top: 1px solid var(--line); }
+  .rows li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr) auto; gap: 0.3rem 1.5rem; align-items: baseline; padding-block: 1rem; border-bottom: 1px solid var(--line); }
+  .r-name { font-family: var(--font-display); font-size: 1.5rem; line-height: 1.2; color: var(--fg); }
+  .r-what { color: var(--muted); }
+  .r-lic { font-size: 0.9rem; font-weight: 600; color: var(--fg); white-space: nowrap; }
+  .faces .face { font-size: clamp(1.6rem, 2.6vw, 2.1rem); text-align: start; }
+  :global([dir='rtl']) .faces .face { text-align: right; }
+  .f-bodoni { font-family: var(--font-display); font-weight: 500; }
+  .f-hanken { font-family: var(--font-body); font-weight: 500; letter-spacing: -0.01em; }
+  .f-amiri { font-family: 'Amiri', serif; font-weight: 400; }
+  .f-vazir { font-family: var(--font-body-fa); font-weight: 500; }
+
+  .book { max-width: 40rem; margin-top: 0.8rem; font-size: 1.15rem; line-height: 1.55; text-align: left; }
+  .book i { font-family: var(--font-display); font-size: 1.08em; }
+  .use { font-size: clamp(1.6rem, 3vw, 2.4rem); line-height: 1.2; max-width: 30ch; text-wrap: balance; }
+  :global(html[lang='fa']) .use { line-height: 1.7; }
+
+  @media (max-width: 900px) {
+    .part { grid-template-columns: 1fr; }
+    .part-head { position: static; }
+    .files li { grid-template-columns: auto minmax(0, 1fr) auto; }
+    .f-lic { justify-self: end; }
+    .f-files { grid-column: 2 / -1; grid-row: 2; }
+    :global([dir='rtl']) .f-files { justify-content: flex-start; }
+    .rows li { grid-template-columns: minmax(0, 1fr) auto; }
+    .r-what { grid-column: 1 / -1; grid-row: 2; }
+  }
+  @media (max-width: 560px) {
+    .plate > div { grid-template-columns: 1fr; }
+  }
+</style>

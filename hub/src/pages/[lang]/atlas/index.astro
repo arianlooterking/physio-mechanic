@@ -1,0 +1,346 @@
+---
+/**
+ * The atlas: the whole body in three layers, to turn, search and be tested on.
+ * The page is the frame; everything that moves is in src/atlas/explorer.ts.
+ */
+import Base from '../../../layouts/Base.astro';
+import { LANG_CODES, type Lang } from '../../../i18n/langs';
+import { fill, href, num } from '../../../i18n';
+import { atlas } from '../../../i18n/dict/atlas';
+import { common } from '../../../i18n/dict/common';
+import manifest from '../../../../public/atlas/atlas.json';
+
+export function getStaticPaths() {
+  return LANG_CODES.map((lang) => ({ params: { lang } }));
+}
+const lang = Astro.params.lang as Lang;
+const d = atlas[lang];
+const c = common[lang];
+const LAYERS = ['muscle', 'nerve', 'bone'] as const;
+const count = (id: string) => manifest.layers.find((l) => l.id === id)!.parts;
+const total = manifest.parts.length;
+
+// The words the explorer writes into the page itself.
+const words = {
+  layers: d.layers,
+  sides: d.sides,
+  plate: { isolate: d.plate.isolate, unisolate: d.plate.unisolate, other: d.plate.other, copy: d.plate.copy, copied: d.plate.copied },
+  hidden: { count: d.hidden.count },
+  quiz: { start: d.quiz.start, end: d.quiz.end, right: d.quiz.right, wrong: d.quiz.wrong, shown: d.quiz.shown, score: d.quiz.score, empty: d.quiz.empty },
+  status: { loading: d.status.loading },
+};
+---
+<Base lang={lang} path="atlas/" title={d.meta.title} description={fill(lang, d.meta.description, { count: total })} tone="night" bare>
+  <div class="atlas night is-loading" data-atlas data-words={JSON.stringify(words)}>
+    <h1 class="visually-hidden">{d.title}</h1>
+
+    <canvas class="view" data-view tabindex="0" role="application" aria-label={d.canvas}></canvas>
+    <p class="tip" data-tip aria-hidden="true" hidden></p>
+
+    <aside class="panel" data-panel aria-label={d.title}>
+      <div class="find" role="search">
+        <label class="visually-hidden" for="atlas-q">{d.search.label}</label>
+        <div class="field">
+          <input
+            id="atlas-q" data-q type="search" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"
+            role="combobox" aria-expanded="false" aria-controls="atlas-results" aria-autocomplete="list"
+            placeholder={fill(lang, d.search.placeholder, { count: total })}
+          />
+          <button type="button" class="act close" data-q-close>{d.search.close}</button>
+        </div>
+        <ul id="atlas-results" class="results" data-results role="listbox" aria-label={d.search.label} hidden></ul>
+        <p class="none" data-none role="status" hidden>{d.search.none}</p>
+      </div>
+
+      <div class="layers" role="group" aria-labelledby="atlas-layers">
+        <p class="eyebrow" id="atlas-layers">{d.layers.title}</p>
+        {LAYERS.map((id) => (
+          <button type="button" role="switch" aria-checked="true" data-layer={id}>
+            <span class={`swatch ${id}`}></span>
+            <span class="name display">{d.layers[id]}</span>
+            <span class="count num">{num(lang, count(id))}</span>
+          </button>
+        ))}
+      </div>
+
+      <p class="hidden-row" data-hidden hidden>
+        <span class="num" data-hidden-count></span>
+        <button type="button" class="act" data-show-all>{d.hidden.show}</button>
+      </p>
+
+      <div class="test">
+        <button type="button" class="btn ghost" data-quiz-start>{d.quiz.start}</button>
+        <p class="about">{d.quiz.about}</p>
+      </div>
+    </aside>
+
+    <section class="plate" data-plate aria-live="polite">
+      <div class="idle" data-plate-idle>
+        <p class="hint display">{d.plate.hint}</p>
+        <p class="how mouse">{d.plate.mouse}</p>
+        <p class="how touch">{d.plate.touch}</p>
+      </div>
+
+      <div class="one" data-plate-one hidden>
+        <p class="eyebrow"><span class="swatch" data-swatch></span><span data-kind></span></p>
+        <h2 class="display name" data-name></h2>
+        <p class="latin english" data-english lang="en" dir="ltr" hidden></p>
+        <div class="acts">
+          <button type="button" class="act" data-act="focus">{d.plate.focus}</button>
+          <button type="button" class="act" data-act="isolate">{d.plate.isolate}</button>
+          <button type="button" class="act" data-act="hide">{d.plate.hide}</button>
+          <button type="button" class="act" data-act="other" hidden></button>
+          <button type="button" class="act" data-act="copy">{d.plate.copy}</button>
+        </div>
+        <p class="draft" data-draft hidden>{d.plate.draft}</p>
+      </div>
+
+      <div class="quiz" data-plate-quiz hidden>
+        <p class="eyebrow"><span class="ask">{d.quiz.ask}</span><span data-quiz-kind></span></p>
+        <h2 class="display name" data-quiz-name></h2>
+        <p class="latin english" data-quiz-english lang="en" dir="ltr" hidden></p>
+        <p class="verdict" data-verdict></p>
+        <div class="acts">
+          <button type="button" class="act strong" data-quiz-next hidden>{d.quiz.next}</button>
+          <button type="button" class="act" data-quiz-skip>{d.quiz.skip}</button>
+          <button type="button" class="act" data-quiz-end>{d.quiz.end}</button>
+        </div>
+        <p class="score num" data-score></p>
+      </div>
+
+      <div class="error" data-plate-error hidden>
+        <p class="hint display">{d.status.error}</p>
+        <button type="button" class="btn ghost" data-retry>{d.status.retry}</button>
+      </div>
+    </section>
+
+    <div class="browse" data-browse hidden>
+      <p class="lede">{d.status.noWebgl}</p>
+      <div data-browse-list></div>
+    </div>
+
+    <p class="progress" role="status"><span class="visually-hidden" data-progress-text>{d.status.loading}</span><i data-meter></i></p>
+
+    <footer class="foot" data-foot>
+      <p class="credit"><span>{c.footer.sources}</span> <a href={href(lang, 'credits/')}>{c.footer.credits}</a></p>
+      <button type="button" class="act" data-reset>{d.view.reset}</button>
+    </footer>
+  </div>
+</Base>
+
+<script>
+  import '../../../atlas/explorer';
+</script>
+
+<style is:global>
+  /* The atlas fills the window; the page behind it never scrolls. */
+  .atlas {
+    position: relative; height: 100vh; height: 100dvh; overflow: hidden;
+    display: grid;
+    grid-template-columns: minmax(15rem, 21rem) minmax(0, 1fr) minmax(15rem, 21rem);
+    grid-template-rows: minmax(0, 1fr) auto auto;
+    grid-template-areas: 'panel . .' 'panel . plate' 'foot foot foot';
+    column-gap: 1.5rem;
+    /* The panels keep to the same measure as the bar above them; the body itself runs to the edges. */
+    --edge: max(var(--gutter), (100% - 96rem) / 2);
+    padding: calc(var(--bar) + 1.2rem) var(--edge) 0;
+  }
+  .atlas [hidden] { display: none !important; }
+  .atlas .view { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; opacity: 0; transition: opacity 1.2s var(--ease); outline-offset: -6px; cursor: grab; }
+  .atlas .view:active { cursor: grabbing; }
+  .atlas.is-live .view { opacity: 1; }
+
+  /* Where words lie over the stage, the body fades into the ground so that they stay readable. */
+  .atlas::before { content: ''; position: absolute; inset: 0 0 auto; height: calc(var(--bar) + 2.5rem); z-index: 1; pointer-events: none; background: linear-gradient(var(--night) 30%, transparent); }
+  .atlas .panel::before, .atlas .plate::before { content: ''; position: absolute; z-index: -1; pointer-events: none; }
+  .atlas .panel::before { inset-block: -6rem 0; inset-inline: -100vw -7rem; background: linear-gradient(to right, var(--night) calc(100% - 8rem), transparent); }
+  [dir='rtl'] .atlas .panel::before { background: linear-gradient(to left, var(--night) calc(100% - 8rem), transparent); }
+  .atlas .plate::before { inset-block: -4rem 0; inset-inline: -4rem -6rem; background: radial-gradient(130% 120% at 100% 100%, var(--night) 52%, transparent 78%); }
+  [dir='rtl'] .atlas .plate::before { background: radial-gradient(130% 120% at 0% 100%, var(--night) 52%, transparent 78%); }
+
+  .atlas .swatch { flex: none; width: 0.7rem; height: 0.7rem; border-radius: 50%; border: 1px solid transparent; }
+  .atlas .swatch.muscle { background: var(--madder); border-color: color-mix(in srgb, var(--ivory) 40%, transparent); }
+  .atlas .swatch.nerve { background: var(--saffron); }
+  .atlas .swatch.bone { background: var(--ivory); }
+
+  /* A quiet text button: the atlas has many small actions and no room for chrome. */
+  .atlas .act {
+    appearance: none; background: none; border: 0; padding: 0.3rem 0; margin: 0; cursor: pointer; color: var(--fg);
+    font-size: 0.92rem; font-weight: 600; line-height: 1.3; text-align: start;
+    background: linear-gradient(currentColor, currentColor) 0 100% / 100% 1px no-repeat; background-origin: content-box;
+    opacity: 0.86; transition: opacity 0.2s, color 0.2s;
+  }
+  .atlas .act:hover { opacity: 1; color: var(--peridot); }
+  .atlas .act.strong { color: var(--peridot); opacity: 1; }
+  html[lang='fa'] .atlas .act { font-size: 0.98rem; line-height: 1.7; }
+
+  /* ---- the panel: search, layers, self-test ---- */
+  .atlas .panel { grid-area: panel; position: relative; z-index: 2; display: flex; flex-direction: column; gap: 1.7rem; min-height: 0; padding-bottom: 1.5rem; pointer-events: none; }
+  .atlas .panel > * { pointer-events: auto; }
+
+  .atlas .find { display: flex; flex-direction: column; min-height: 0; }
+  .atlas .field { display: flex; align-items: baseline; gap: 1rem; border-bottom: 1px solid var(--line); transition: border-color 0.25s; }
+  .atlas .field:focus-within { border-color: var(--ivory); }
+  .atlas .field input {
+    flex: 1; min-width: 0; appearance: none; background: none; border: 0; border-radius: 0; outline: 0;
+    padding: 0.55rem 0; font-size: 1.05rem; color: var(--ivory);
+  }
+  .atlas .field input::placeholder { color: var(--muted); opacity: 1; }
+  .atlas .field input::-webkit-search-cancel-button { filter: invert(1) grayscale(1); opacity: 0.6; cursor: pointer; }
+  .atlas .field input:disabled { opacity: 0.4; }
+  .atlas .field .close { display: none; white-space: nowrap; }
+  .atlas .results { list-style: none; margin: 0; padding: 0.4rem 0 0; overflow-y: auto; overscroll-behavior: contain; max-height: min(46vh, 26rem); scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
+  .atlas .results li { display: flex; align-items: baseline; gap: 0.7rem; padding: 0.5rem 0.6rem; margin-inline: -0.6rem; border-radius: 6px; cursor: pointer; line-height: 1.3; }
+  .atlas .results li .swatch { width: 0.5rem; height: 0.5rem; transform: translateY(-0.12em); }
+  .atlas .results li .text { flex: 1; min-width: 0; display: grid; gap: 0.1rem; }
+  .atlas .results li .n { font-weight: 500; }
+  .atlas .results li .latin { font-size: 1rem; color: var(--muted); }
+  .atlas .results li .n.latin { font-size: 1.12rem; color: var(--ivory); }
+  [dir='rtl'] .atlas .results li .latin { text-align: right; }
+  .atlas .results li .side { flex: none; font-size: 0.78rem; color: var(--muted); letter-spacing: 0.06em; text-transform: uppercase; }
+  html[lang='fa'] .atlas .results li .side { font-size: 0.88rem; letter-spacing: 0; }
+  html[lang='fa'] .atlas .results li { line-height: 1.6; }
+  .atlas .results li:hover, .atlas .results li.is-active { background: color-mix(in srgb, var(--ivory) 9%, transparent); }
+  .atlas .results li[aria-selected='true'] .n { color: var(--peridot); }
+  .atlas .none { color: var(--muted); padding-top: 0.8rem; font-size: 0.95rem; }
+
+  .atlas .layers { display: grid; }
+  .atlas .layers .eyebrow { margin-bottom: 0.3rem; }
+  .atlas .layers button {
+    appearance: none; background: none; border: 0; border-bottom: 1px solid var(--line); padding: 0.55rem 0; cursor: pointer; color: var(--ivory);
+    display: flex; align-items: center; gap: 0.8rem; text-align: start; transition: color 0.25s;
+  }
+  .atlas .layers .name { flex: 1; font-size: 1.75rem; line-height: 1.1; transition: opacity 0.25s; }
+  html[lang='fa'] .atlas .layers .name { font-size: 1.9rem; line-height: 1.5; }
+  .atlas .layers .count { color: var(--muted); font-size: 0.9rem; }
+  .atlas .layers .swatch { transition: background 0.25s, border-color 0.25s; }
+  .atlas .layers button[aria-checked='false'] .swatch { background: transparent; border-color: var(--muted); }
+  .atlas .layers button[aria-checked='false'] .name { opacity: 0.42; }
+  .atlas .layers button:hover .name { opacity: 1; }
+
+  .atlas .hidden-row { display: flex; align-items: baseline; gap: 1rem; color: var(--muted); font-size: 0.92rem; margin-top: -0.7rem; }
+
+  .atlas .test { display: grid; gap: 0.8rem; justify-items: start; }
+  .atlas .test .btn { padding: 0.6rem 1.25rem; font-size: 0.95rem; }
+  .atlas .test .about { color: var(--muted); font-size: 0.88rem; line-height: 1.5; max-width: 17rem; }
+  html[lang='fa'] .atlas .test .about { font-size: 0.92rem; line-height: 1.8; }
+
+  /* ---- the name plate ---- */
+  .atlas .plate { grid-area: plate; position: relative; z-index: 2; align-self: end; padding-bottom: 1.4rem; min-width: 0; }
+  .atlas .plate .eyebrow { display: flex; align-items: center; gap: 0.6rem; margin-bottom: 0.7rem; }
+  .atlas .plate .ask { color: var(--peridot); }
+  .atlas .plate .ask::after { content: '·'; margin-inline-start: 0.6rem; color: var(--muted); }
+  .atlas .plate .name { font-size: clamp(1.9rem, 2.7vw, 2.8rem); line-height: 1.02; overflow-wrap: anywhere; }
+  html[lang='fa'] .atlas .plate .name { line-height: 1.45; }
+  .atlas .plate .name.latin, html[lang='fa'] .atlas .plate .name.latin { font-family: var(--font-display); font-style: italic; font-weight: 500; line-height: 1.06; letter-spacing: -0.01em; }
+  /* A Latin name on a Persian page reads left to right but keeps to the plate's own edge. */
+  [dir='rtl'] .atlas .plate .name.latin, [dir='rtl'] .atlas .plate .english { text-align: right; }
+  .atlas .plate .english { font-size: 1.2rem; color: var(--muted); margin-top: 0.45rem; line-height: 1.25; }
+  .atlas .plate .acts { display: flex; flex-wrap: wrap; gap: 0.35rem 1.3rem; margin-top: 1.2rem; }
+  .atlas .plate .draft { margin-top: 0.9rem; font-size: 0.8rem; color: var(--muted); }
+  html[lang='fa'] .atlas .plate .draft { font-size: 0.86rem; }
+  .atlas .plate .hint { font-size: clamp(1.5rem, 2vw, 2rem); line-height: 1.12; text-wrap: balance; }
+  html[lang='fa'] .atlas .plate .hint { line-height: 1.6; }
+  .atlas .plate .how { color: var(--muted); font-size: 0.9rem; margin-top: 0.8rem; line-height: 1.5; }
+  html[lang='fa'] .atlas .plate .how { font-size: 0.95rem; line-height: 1.8; }
+  .atlas .plate .how.touch { display: none; }
+  @media (hover: none) and (pointer: coarse) {
+    .atlas .plate .how.mouse { display: none; }
+    .atlas .plate .how.touch { display: block; }
+  }
+  .atlas .plate .verdict { min-height: 1.6em; margin-top: 0.8rem; font-weight: 600; }
+  .atlas .plate .verdict[data-state='right'] { color: var(--peridot); }
+  .atlas .plate .verdict[data-state='wrong'] { color: var(--saffron); }
+  .atlas .plate .score { margin-top: 0.7rem; color: var(--muted); font-size: 0.9rem; min-height: 1.4em; }
+  .atlas .plate .error .btn { margin-top: 1.2rem; }
+  .atlas.is-loading .plate .how { visibility: hidden; }
+
+  /* ---- hover name ---- */
+  .atlas .tip {
+    position: absolute; top: 0; left: 0; z-index: 4; pointer-events: none; max-width: 18rem;
+    padding: 0.3rem 0.65rem; border-radius: 5px; font-size: 0.86rem; line-height: 1.35; font-weight: 500;
+    background: var(--night-2); color: var(--ivory); border: 1px solid var(--line);
+  }
+  html[lang='fa'] .atlas .tip { font-size: 0.92rem; line-height: 1.7; }
+
+  /* ---- foot: sources and reset ---- */
+  .atlas .foot { grid-area: foot; position: relative; z-index: 2; display: flex; align-items: baseline; justify-content: space-between; gap: 1.5rem; padding-block: 0.7rem 0.9rem; border-top: 1px solid var(--line); background: var(--night); box-shadow: 0 0 0 100vmax var(--night); clip-path: inset(0 -100vmax); }
+  .atlas .credit { font-size: 0.8rem; color: var(--muted); }
+  html[lang='fa'] .atlas .credit { font-size: 0.86rem; }
+  .atlas .credit a { color: var(--ivory); text-underline-offset: 3px; }
+  .atlas .foot .act { font-size: 0.85rem; white-space: nowrap; }
+
+  /* ---- loading ---- */
+  .atlas .progress { position: absolute; inset-inline: 0; bottom: 0; height: 2px; z-index: 3; overflow: hidden; opacity: 0; transition: opacity 0.5s; margin: 0; }
+  .atlas.is-loading .progress { opacity: 1; }
+  .atlas .progress i { display: block; height: 100%; background: var(--peridot); transform: scaleX(0); transform-origin: left; transition: transform 0.3s linear; }
+  [dir='rtl'] .atlas .progress i { transform-origin: right; }
+
+  /* ---- without WebGL: the names as a list ---- */
+  .atlas .browse { grid-column: 2; grid-row: 1 / 3; position: relative; z-index: 1; overflow-y: auto; padding-inline-end: 0.5rem; padding-bottom: 12rem; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
+  .atlas .browse .lede { margin-bottom: 1.6rem; }
+  .atlas .browse summary { display: flex; align-items: center; gap: 0.8rem; padding: 0.6rem 0; border-bottom: 1px solid var(--line); cursor: pointer; list-style: none; }
+  .atlas .browse summary::-webkit-details-marker { display: none; }
+  .atlas .browse summary .display { flex: 1; font-size: 1.75rem; }
+  html[lang='fa'] .atlas .browse summary .display { line-height: 1.5; }
+  .atlas .browse summary .count { color: var(--muted); font-size: 0.9rem; }
+  .atlas .browse ul { columns: 15rem; column-gap: 2rem; padding: 0.8rem 0 1.6rem; margin: 0; }
+  .atlas .browse li { break-inside: avoid; }
+  .atlas .browse li button { appearance: none; background: none; border: 0; padding: 0.22rem 0; color: var(--ivory); cursor: pointer; text-align: start; font-size: 0.95rem; opacity: 0.86; display: flex; align-items: baseline; gap: 0.6rem; width: 100%; }
+  .atlas .browse li button .side { font-size: 0.78rem; color: var(--muted); }
+  html[lang='fa'] .atlas .browse li button .side { font-size: 0.85rem; }
+  .atlas .browse li button:hover { opacity: 1; color: var(--peridot); }
+  .atlas.no-3d .view, .atlas.no-3d .test, .atlas.no-3d .layers, .atlas.no-3d .foot .act, .atlas.no-3d .plate .how, .atlas.no-3d .plate .acts { display: none; }
+  .atlas.is-error .view, .atlas.is-error .panel, .atlas.is-error .foot .act { display: none; }
+
+  /* ---- a phone: the body fills the screen, the name sits above it and the controls below ---- */
+  @media (max-width: 819px) {
+    .atlas {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: auto minmax(0, 1fr) auto auto;
+      grid-template-areas: 'plate' '.' 'foot' 'panel';
+      padding: calc(var(--bar) + 0.2rem) 0 0;
+    }
+    .atlas .panel::before, .atlas .plate::before { content: none; }
+    .atlas .plate { align-self: start; padding: 0 var(--gutter) 1.6rem; background: linear-gradient(to bottom, var(--night) 72%, transparent); pointer-events: none; }
+    .atlas .plate > * > * { pointer-events: auto; }
+    .atlas .plate .eyebrow { margin-bottom: 0.3rem; }
+    .atlas .plate .name { font-size: clamp(1.5rem, 6.4vw, 2rem); }
+    .atlas .plate .english { font-size: 1.02rem; margin-top: 0.2rem; }
+    .atlas .plate .acts { flex-wrap: nowrap; overflow-x: auto; gap: 1.2rem; margin-top: 0.6rem; margin-inline: calc(-1 * var(--gutter)); padding-inline: var(--gutter); scrollbar-width: none; }
+    .atlas .plate .acts::-webkit-scrollbar { display: none; }
+    .atlas .plate .acts .act { white-space: nowrap; flex: none; }
+    .atlas .plate .hint { font-size: 1.3rem; }
+    .atlas .plate .how { margin-top: 0.3rem; font-size: 0.86rem; }
+    .atlas .plate .draft { display: none; }
+    .atlas .plate .verdict { margin-top: 0.4rem; min-height: 0; }
+    .atlas .plate .score { margin-top: 0.3rem; min-height: 0; }
+
+    .atlas .foot { padding: 0.5rem var(--gutter); border-top: 0; background: linear-gradient(to top, var(--night), transparent); }
+    .atlas .credit span { display: none; }
+
+    .atlas .panel { gap: 0.7rem; padding: 0.2rem var(--gutter) calc(0.9rem + env(safe-area-inset-bottom)); background: var(--night); pointer-events: auto; display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: 'find test' 'hidden hidden' 'layers layers'; align-items: end; }
+    .atlas .find { grid-area: find; }
+    .atlas .test { grid-area: test; }
+    .atlas .test .about { display: none; }
+    .atlas .test .btn { padding: 0.5rem 1rem; font-size: 0.9rem; white-space: nowrap; }
+    .atlas .hidden-row { grid-area: hidden; margin: 0; }
+    .atlas .layers { grid-area: layers; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.6rem; }
+    .atlas .layers .eyebrow, .atlas .layers .count { display: none; }
+    .atlas .layers button { border: 1px solid var(--line); border-radius: 999px; padding: 0.5rem 0.8rem; gap: 0.5rem; justify-content: center; min-width: 0; }
+    .atlas .layers .name, html[lang='fa'] .atlas .layers .name { flex: none; font-family: inherit; font-size: 0.95rem; font-weight: 600; letter-spacing: 0; line-height: 1.3; }
+    .atlas .layers button[aria-checked='true'] { border-color: color-mix(in srgb, var(--ivory) 55%, transparent); }
+    .atlas .results { max-height: none; flex: 1; }
+    .atlas:not(.is-searching) .results, .atlas:not(.is-searching) .none { display: none; }
+
+    /* Searching takes the whole screen, so that the keyboard never covers the results. */
+    .atlas.is-searching .panel { grid-area: 1 / 1 / -1 / -1; z-index: 6; align-content: start; grid-template-areas: 'find find'; grid-template-rows: minmax(0, 1fr); padding-top: 0.6rem; }
+    .atlas.is-searching .find { height: 100%; }
+    .atlas.is-searching .layers, .atlas.is-searching .test, .atlas.is-searching .hidden-row { display: none; }
+    .atlas.is-searching .field .close { display: block; }
+    .atlas .browse { grid-column: 1; grid-row: 2 / 3; padding-inline: var(--gutter); padding-bottom: 2rem; }
+  }
+  @media (max-width: 819px) and (max-height: 620px) {
+    .atlas .plate .how { display: none !important; }
+  }
+</style>

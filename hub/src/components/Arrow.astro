@@ -1,0 +1,10 @@
+---
+/** A small arrow. `out` draws the "leaves the site" arrow instead of the forward one. */
+interface Props { out?: boolean }
+const { out = false } = Astro.props;
+---
+{out ? (
+  <svg class="arrow out" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M4.5 11.5 11.5 4.5M6 4.5h5.5V10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></svg>
+) : (
+  <svg class="arrow" viewBox="0 0 20 16" width="18" height="14" aria-hidden="true"><path d="M2 8h15M12 3l5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></svg>
+)}

@@ -1,0 +1,82 @@
+---
+/** "On the desk": every tool, as an index you can run a finger down. */
+import type { Lang } from '../i18n/langs';
+import { fill, href, langList } from '../i18n';
+import { home } from '../i18n/dict/home';
+import { common } from '../i18n/dict/common';
+import { TOOLS, isExternal } from '../site/site';
+import Arrow from './Arrow.astro';
+
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const d = home[lang].desk;
+const c = common[lang];
+---
+<section class="desk paper section" id="desk">
+  <div class="wrap grid">
+    <div class="head">
+      <h2 class="display h2">{d.title}</h2>
+      <p class="lede">{d.intro}</p>
+    </div>
+    <ul class="rows" role="list">
+      {TOOLS.map((t, i) => {
+        const words = d.items[t.id];
+        const ext = isExternal(t.to);
+        const live = t.status === 'live' && t.to;
+        const limited = t.langs.length < 3 ? fill(lang, d.onlyIn, { langs: langList(lang, t.langs) }) : '';
+        const inner = (
+          <>
+            <span class="name display">{words.name}</span>
+            <span class="what">{words.line}{limited && <em> {limited}.</em>}</span>
+            <span class="state">
+              {live ? <>{d.live}<Arrow out={ext} />{ext && <span class="visually-hidden">({c.nav.external})</span>}</> : d.planned}
+            </span>
+          </>
+        );
+        return (
+          <li class={`row reveal ${live ? 'live' : 'planned'}`} style={`--d:${Math.min(i, 5) * 0.05}s`}>
+            {live
+              ? <a href={ext ? t.to : href(lang, t.to)} target={ext ? '_blank' : undefined} rel={ext ? 'noopener' : undefined}>{inner}</a>
+              : <div>{inner}</div>}
+          </li>
+        );
+      })}
+    </ul>
+  </div>
+</section>
+
+<style>
+  .desk { padding-top: 0; }
+  .grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2.4fr); gap: 2rem clamp(2rem, 6vw, 6rem); align-items: start; }
+  .head { position: sticky; top: calc(var(--bar) + 1.5rem); display: grid; gap: 1rem; }
+  .head .lede { font-size: 1.05rem; }
+  .rows { border-top: 1px solid var(--fg); }
+  .row { border-bottom: 1px solid var(--line); }
+  .row > * {
+    display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1.5fr) auto; gap: 0.4rem 2rem; align-items: baseline;
+    padding: clamp(1.1rem, 2.4vw, 1.9rem) clamp(0.6rem, 1.4vw, 1.2rem); margin-inline: calc(-1 * clamp(0.6rem, 1.4vw, 1.2rem));
+    text-decoration: none; color: var(--fg);
+    background: linear-gradient(var(--night), var(--night)) 0 100% / 100% 0 no-repeat;
+    transition: background-size 0.5s var(--ease), color 0.35s var(--ease);
+  }
+  .name { font-size: clamp(2rem, 4.2vw, 3.6rem); line-height: 1; }
+  :global(html[lang='fa']) .name { font-size: clamp(2.1rem, 4.4vw, 3.8rem); line-height: 1.5; }
+  .what { color: var(--muted); font-size: 1rem; text-wrap: pretty; transition: color 0.35s var(--ease); }
+  .what em { font-style: normal; }
+  .state { display: inline-flex; align-items: center; gap: 0.5rem; font-size: 0.88rem; font-weight: 600; white-space: nowrap; justify-self: end; }
+  .row.live a:hover, .row.live a:focus-visible { background-size: 100% 100%; color: var(--ivory); }
+  .row.live a:hover .what, .row.live a:focus-visible .what { color: color-mix(in srgb, var(--ivory) 72%, var(--night)); }
+  .row.live a:hover .state, .row.live a:focus-visible .state { color: var(--peridot); }
+  .row.live a :global(.arrow) { transition: transform 0.35s var(--ease); }
+  .row.live a:hover :global(.arrow) { transform: translateX(5px); }
+  :global([dir='rtl']) .row.live a:hover :global(.arrow) { transform: translateX(-5px); }
+  .row.planned .name { color: color-mix(in srgb, var(--fg) 34%, transparent); }
+  .row.planned .state { color: var(--muted); font-weight: 500; }
+
+  @media (max-width: 900px) {
+    .grid { grid-template-columns: 1fr; }
+    .head { position: static; }
+    .row > * { grid-template-columns: 1fr auto; }
+    .what { grid-column: 1 / -1; grid-row: 2; }
+  }
+</style>

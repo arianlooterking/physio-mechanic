@@ -1,0 +1,135 @@
+---
+/** A working piece of the lab on the home page: the elbow holding a weight. */
+import type { Lang } from '../i18n/langs';
+import { href, num, fill } from '../i18n';
+import { home } from '../i18n/dict/home';
+import { lab } from '../i18n/dict/lab';
+import { elbow } from '../lab/elbow';
+import { elbowFigure, resolve, viewBox } from '../lab/elbow-figure';
+import { labFormat } from '../lab/format';
+import { toSvgString } from '../lab/svg';
+import { locale } from '../i18n';
+import Arrow from './Arrow.astro';
+import '../lab/lab.css';
+
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const d = home[lang].lab;
+const l = lab[lang].elbow;
+const start = elbow({ load: 5, flexion: 90 });
+const words = { ...l.legend, N: l.units.N, cm: l.units.cm, kg: l.units.kg };
+const drawing = toSvgString(elbowFigure(resolve({ load: 5, flexion: 90 }), { words, fmt: labFormat(locale(lang)), compact: true, rtl: lang === 'fa' }).nodes);
+---
+<section class="teaser saffron section" data-teaser data-ratio={d.ratio}>
+  <div class="wrap grid">
+    <div class="words">
+      <p class="eyebrow">{d.eyebrow}</p>
+      <h2 class="display h2">{d.title}</h2>
+      <p class="lede">{d.body}</p>
+      <a class="btn" href={href(lang, 'lab/elbow/')}>{d.cta}<Arrow /></a>
+    </div>
+
+    <div class="bench">
+      <svg class="arm ef compact" viewBox={viewBox(true)} role="img" aria-label={l.figureLabel} data-figure set:html={drawing} />
+
+      <div class="read">
+        <p class="big"><span class="label">{d.muscle}</span><output class="num display" data-out="muscle">{num(lang, Math.round(start.muscle))}</output><span class="unit">{d.newton}</span></p>
+        <p class="ratio" data-out="ratio">{fill(lang, d.ratio, { n: num(lang, start.ratio, { maximumFractionDigits: 1 }) })}</p>
+        <p class="small"><span class="label">{d.joint}</span><output class="num" data-out="joint">{num(lang, Math.round(start.joint))}</output> <span>{d.newton}</span></p>
+      </div>
+
+      <div class="knobs">
+        <label><span>{d.load}</span><output class="num" data-out="load">{num(lang, 5)}</output><span class="u">{d.kg}</span>
+          <input type="range" min="0" max="20" step="0.5" value="5" data-in="load" />
+        </label>
+        <label><span>{d.angle}</span><span class="deg" dir="ltr"><output class="num" data-out="angle">{num(lang, 90)}</output>{d.degree}</span>
+          <input type="range" min="15" max="140" step="1" value="90" data-in="angle" />
+        </label>
+      </div>
+      <p class="note">{d.note}</p>
+    </div>
+  </div>
+</section>
+
+<script>
+  import { elbow } from '../lab/elbow';
+  import { elbowFigure, enableDrag, resolve } from '../lab/elbow-figure';
+  import { labFormat } from '../lab/format';
+  import { patch } from '../lab/svg';
+  import { lab } from '../i18n/dict/lab';
+  import { locale } from '../i18n';
+  import { isLang } from '../i18n/langs';
+
+  const root = document.querySelector<HTMLElement>('[data-teaser]');
+  if (root) {
+    const code = document.documentElement.lang;
+    const lang = isLang(code) ? code : 'en';
+    const l = lab[lang].elbow;
+    const words = { ...l.legend, N: l.units.N, cm: l.units.cm, kg: l.units.kg };
+    const fmt = labFormat(locale(lang));
+    const rtl = document.documentElement.dir === 'rtl';
+    const q = <T extends Element>(s: string) => root.querySelector<T>(s)!;
+    const load = q<HTMLInputElement>('[data-in="load"]'), angle = q<HTMLInputElement>('[data-in="angle"]');
+    const svg = q<SVGSVGElement>('[data-figure]');
+    const out = (k: string) => q<HTMLElement>(`[data-out="${k}"]`);
+    let queued = false;
+
+    const update = () => {
+      queued = false;
+      const kg = Number(load.value), deg = Number(angle.value);
+      const p = resolve({ load: kg, flexion: deg });
+      const r = elbow(p);
+      patch(svg, elbowFigure(p, { words, fmt, compact: true, rtl }).nodes);
+      out('muscle').textContent = fmt.whole(r.muscle);
+      out('joint').textContent = fmt.whole(r.joint);
+      out('load').textContent = fmt.one(kg);
+      out('angle').textContent = fmt.whole(deg);
+      out('ratio').textContent = kg > 0 ? (root.dataset.ratio ?? '').replace('{n}', fmt.one(r.ratio)) : ' ';
+      load.setAttribute('aria-valuetext', `${fmt.one(kg)} ${l.units.kg}`);
+      angle.setAttribute('aria-valuetext', `${fmt.whole(deg)}°`);
+    };
+    const schedule = () => { if (!queued) { queued = true; requestAnimationFrame(update); } };
+    load.addEventListener('input', schedule);
+    angle.addEventListener('input', schedule);
+    enableDrag(svg, () => ({ flexion: Number(angle.value), load: Number(load.value) }), (v) => {
+      if (v.flexion !== undefined) angle.value = String(v.flexion);
+      if (v.load !== undefined) load.value = String(v.load);
+      schedule();
+    });
+    update();
+  }
+</script>
+
+<style>
+  .grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 3rem clamp(2rem, 6vw, 6rem); align-items: center; }
+  .words { display: grid; gap: 1.4rem; justify-items: start; }
+  .words .lede { color: var(--fg); }
+
+  .bench { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 1.5rem 2rem; align-items: center; padding: clamp(1.4rem, 3vw, 2.6rem); border: 1.5px solid var(--ink); border-radius: 6px; }
+  .arm { grid-row: span 2; width: 100%; height: auto; max-width: 26rem; justify-self: center; }
+
+  .read { display: grid; gap: 0.5rem; align-content: center; }
+  .label { display: block; font-size: 0.88rem; font-weight: 600; }
+  .big .num { font-size: clamp(3.4rem, 7vw, 6rem); line-height: 1; display: inline-block; min-width: 3ch; font-variant-numeric: tabular-nums lining-nums; }
+  :global(html[lang='fa']) .big .num { line-height: 1.2; }
+  .big .unit { font-weight: 600; margin-inline-start: 0.4rem; }
+  .ratio { font-weight: 600; min-height: 1.6em; }
+  .small { margin-top: 0.6rem; padding-top: 0.8rem; border-top: 1px solid var(--line); }
+  .small .num { font-size: 1.5rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+
+  .knobs { display: grid; gap: 1.1rem; }
+  .knobs label { display: grid; grid-template-columns: 1fr auto auto; gap: 0.1rem 0.35rem; align-items: baseline; font-size: 0.92rem; font-weight: 600; }
+  .knobs output { font-variant-numeric: tabular-nums; }
+  .knobs .deg { grid-column: span 2; }
+  .knobs .u { font-weight: 500; }
+  .knobs input { grid-column: 1 / -1; width: 100%; margin: 0.5rem 0 0; appearance: none; -webkit-appearance: none; height: 1.6rem; background: transparent; cursor: pointer; }
+  .knobs input::-webkit-slider-runnable-track { height: 2px; background: var(--ink); }
+  .knobs input::-moz-range-track { height: 2px; background: var(--ink); }
+  .knobs input::-webkit-slider-thumb { -webkit-appearance: none; width: 1.5rem; height: 1.5rem; border-radius: 50%; background: var(--ink); border: 0; margin-top: calc(-0.75rem + 1px); transition: transform 0.2s var(--ease); }
+  .knobs input::-moz-range-thumb { width: 1.5rem; height: 1.5rem; border-radius: 50%; background: var(--ink); border: 0; }
+  .knobs input:hover::-webkit-slider-thumb, .knobs input:focus-visible::-webkit-slider-thumb { transform: scale(1.18); }
+  .note { grid-column: 1 / -1; font-size: 0.82rem; color: var(--muted); border-top: 1px solid var(--line); padding-top: 1rem; }
+
+  @media (max-width: 980px) { .grid { grid-template-columns: 1fr; } }
+  @media (max-width: 560px) { .bench { grid-template-columns: 1fr; } .arm { grid-row: auto; max-width: 20rem; margin-inline: auto; } }
+</style>
