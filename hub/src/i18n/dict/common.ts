@@ -11,6 +11,7 @@ export const common = defineDict({
     },
     nav: {
       home: 'Home', atlas: 'Atlas', lab: 'Lab', journal: 'Journal', biomana: 'Biomana',
+      tests: 'Tests', exercises: 'Exercises', cases: 'Cases', desk: 'Desk',
       menu: 'Menu', close: 'Close', language: 'Language', skip: 'Skip to content', main: 'Main',
       external: 'opens in a new tab',
     },
@@ -37,6 +38,7 @@ export const common = defineDict({
     },
     nav: {
       home: 'خانه', atlas: 'اطلس', lab: 'آزمایشگاه', journal: 'ژورنال', biomana: 'بیومانا',
+      tests: 'تست‌ها', exercises: 'تمرین‌ها', cases: 'مطالعهٔ موردی', desk: 'میز خصوصی',
       menu: 'فهرست', close: 'بستن', language: 'زبان', skip: 'رفتن به محتوا', main: 'اصلی',
       external: 'در زبانهٔ تازه باز می‌شود',
     },
@@ -63,6 +65,7 @@ export const common = defineDict({
     },
     nav: {
       home: 'Ana sayfa', atlas: 'Atlas', lab: 'Laboratuvar', journal: 'Günlük', biomana: 'Biomana',
+      tests: 'Testler', exercises: 'Egzersizler', cases: 'Vakalar', desk: 'Özel masa',
       menu: 'Menü', close: 'Kapat', language: 'Dil', skip: 'İçeriğe geç', main: 'Ana',
       external: 'yeni sekmede açılır',
     },

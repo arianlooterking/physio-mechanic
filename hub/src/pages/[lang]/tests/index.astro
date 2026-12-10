@@ -1,0 +1,263 @@
+---
+/** The clinical tests area: special tests by region, decision rules, outcome scales, normal ranges. */
+import Base from '../../../layouts/Base.astro';
+import Arrow from '../../../components/Arrow.astro';
+import { LANG_CODES, type Lang } from '../../../i18n/langs';
+import { fill, href } from '../../../i18n';
+import { tests as dict } from '../../../i18n/dict/tests';
+import { RULES, SCALES, TESTS, formats, romRows, testsByRegion } from '../../../clinic/catalog';
+import { ratios } from '../../../clinic/probability';
+
+export function getStaticPaths() {
+  return LANG_CODES.map((lang) => ({ params: { lang } }));
+}
+const lang = Astro.params.lang as Lang;
+const d = dict[lang];
+const f = formats(lang);
+const groups = testsByRegion();
+const roms = romRows();
+const searchText = (t: (typeof TESTS)[number]) =>
+  [t.name.en, t.name.fa, t.name.tr, ...(t.aka ?? []), t.purpose[lang]].join(' ').toLowerCase();
+const contents = [
+  { id: 'special', n: TESTS.length, label: d.index.special },
+  { id: 'rules', n: RULES.length, label: d.index.rules },
+  { id: 'scales', n: SCALES.length, label: d.index.scales },
+  { id: 'rom', n: roms.length, label: d.index.rom },
+];
+---
+<Base lang={lang} path="tests/" title={d.index.title} description={d.index.description} tone="paper">
+  <section class="paper head">
+    <div class="wrap">
+      <h1 class="display title">{d.index.title}</h1>
+      <p class="lede">{d.index.lede}</p>
+      <ol class="contents" role="list">
+        {contents.map((c) => (
+          <li><a href={`#${c.id}`}><span class="n num">{f.whole(c.n)}</span><span class="l">{c.label}</span></a></li>
+        ))}
+      </ol>
+    </div>
+  </section>
+
+  <section class="paper special" id="special" aria-labelledby="special-title" data-ground="quiet">
+    <div class="wrap">
+      <div class="section-head">
+        <h2 class="display h2" id="special-title">{d.index.special}</h2>
+        <p class="lede">{d.index.specialLine}</p>
+      </div>
+      <div class="filter" data-filter hidden>
+        <input type="search" data-q placeholder={d.index.search} aria-label={d.index.search} autocomplete="off" />
+        <div class="chips" role="group" aria-label={d.index.special}>
+          <button type="button" data-region="" aria-pressed="true">{d.index.all}</button>
+          {groups.map((g) => <button type="button" data-region={g.region} aria-pressed="false">{d.region[g.region]}</button>)}
+        </div>
+        <p class="count" aria-live="polite" data-count data-template={d.index.count} data-one={d.index.countOne}>{fill(lang, d.index.count, { n: TESTS.length })}</p>
+      </div>
+      {groups.map((g) => (
+        <section class="group" data-group={g.region} aria-labelledby={`r-${g.region}`}>
+          <h3 class="group-name" id={`r-${g.region}`}>{d.region[g.region]} <span class="num">{f.whole(g.tests.length)}</span></h3>
+          <ul class="rows" role="list">
+            {g.tests.map((t) => {
+              const r = ratios(t.accuracy[0]);
+              return (
+                <li data-row data-region={t.region} data-text={searchText(t)}>
+                  <a href={href(lang, `tests/${t.id}/`)}>
+                    <span class="name display">{t.name[lang]}</span>
+                    <span class="what">{t.purpose[lang]}</span>
+                    <span class="lr num" aria-label={`${d.test.lrPos} ${f.lr(r.pos)}, ${d.test.lrNeg} ${f.lr(r.neg)}`}>
+                      <span><abbr>LR+</abbr> {f.lr(r.pos)}</span>
+                      <span><abbr>LR−</abbr> {f.lr(r.neg)}</span>
+                    </span>
+                  </a>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      ))}
+      <p class="none" data-none hidden>{d.index.none}</p>
+    </div>
+  </section>
+
+  <section class="night rules" id="rules" aria-labelledby="rules-title">
+    <div class="wrap split">
+      <div class="section-head">
+        <h2 class="display h2" id="rules-title">{d.index.rules}</h2>
+        <p class="lede">{d.index.rulesLine}</p>
+      </div>
+      <ul class="rows dark" role="list">
+        {RULES.map((r) => (
+          <li>
+            <a href={href(lang, `tests/rules/${r.id}/`)}>
+              <span class="name display">{r.name[lang]}</span>
+              <span class="what">{r.appliesTo[lang]}</span>
+              <span class="go"><Arrow /></span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </div>
+  </section>
+
+  <section class="paper scales" id="scales" aria-labelledby="scales-title" data-ground="quiet">
+    <div class="wrap">
+      <div class="section-head">
+        <h2 class="display h2" id="scales-title">{d.index.scales}</h2>
+        <p class="lede">{d.index.scalesLine}</p>
+      </div>
+      <ul class="tiles" role="list">
+        {SCALES.map((s) => (
+          <li>
+            <a href={href(lang, `tests/scales/${s.id}/`)}>
+              <span class="abbr display" dir="ltr">{s.abbr}</span>
+              <span class="sname">{s.name[lang]}</span>
+              <span class="sreg">{d.region[s.region]}</span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </div>
+  </section>
+
+  <section class="saffron rom" id="rom" aria-labelledby="rom-title">
+    <a class="wrap rom-link" href={href(lang, 'tests/rom/')}>
+      <svg class="arc" viewBox="0 0 200 110" aria-hidden="true">
+        <path d="M10 100 A90 90 0 0 1 190 100" fill="none" stroke="currentColor" stroke-width="1" opacity="0.35" />
+        {[0, 30, 60, 90, 120, 150, 180].map((a) => {
+          const rad = (Math.PI * (180 - a)) / 180;
+          const x1 = 100 + 90 * Math.cos(rad), y1 = 100 - 90 * Math.sin(rad);
+          const x2 = 100 + 80 * Math.cos(rad), y2 = 100 - 80 * Math.sin(rad);
+          return <line x1={x1} y1={y1} x2={x2} y2={y2} stroke="currentColor" stroke-width="1" />;
+        })}
+        <path d="M100 100 L190 100 A90 90 0 0 0 54 22 Z" fill="currentColor" opacity="0.14" />
+        <line x1="100" y1="100" x2="54" y2="22" stroke="currentColor" stroke-width="2" />
+        <circle cx="100" cy="100" r="3.5" fill="currentColor" />
+      </svg>
+      <div class="rom-words">
+        <h2 class="display h2" id="rom-title">{d.index.rom}</h2>
+        <p class="lede">{d.index.romLine}</p>
+        <span class="btn">{d.index.open}<Arrow /></span>
+      </div>
+    </a>
+  </section>
+
+  <section class="paper fine-print">
+    <p class="wrap note">{d.index.note}</p>
+  </section>
+</Base>
+
+<script>
+  const filter = document.querySelector<HTMLElement>('[data-filter]');
+  if (filter) {
+    filter.hidden = false;
+    const q = filter.querySelector<HTMLInputElement>('[data-q]')!;
+    const chips = [...filter.querySelectorAll<HTMLButtonElement>('[data-region]')];
+    const rows = [...document.querySelectorAll<HTMLElement>('[data-row]')];
+    const groups = [...document.querySelectorAll<HTMLElement>('[data-group]')];
+    const count = filter.querySelector<HTMLElement>('[data-count]')!;
+    const none = document.querySelector<HTMLElement>('[data-none]')!;
+    const fmt = new Intl.NumberFormat(document.documentElement.lang === 'fa' ? 'fa-IR' : document.documentElement.lang);
+    // Fold Arabic letters and diacritics so "ي" finds "ی" and "Thompson" finds "thompson".
+    const fold = (s: string) => s.toLowerCase().normalize('NFKD').replace(/[̀-ًͯ-ٟ]/g, '').replace(/ي/g, 'ی').replace(/ك/g, 'ک').replace(/‌/g, ' ');
+    const texts = rows.map((r) => fold(r.dataset.text ?? ''));
+    let region = '';
+    const apply = () => {
+      const words = fold(q.value).split(/\s+/).filter(Boolean);
+      let n = 0;
+      rows.forEach((r, i) => {
+        const show = (!region || r.dataset.region === region) && words.every((w) => texts[i].includes(w));
+        r.hidden = !show;
+        if (show) n++;
+      });
+      groups.forEach((g) => (g.hidden = !g.querySelector('[data-row]:not([hidden])')));
+      count.textContent = ((n === 1 ? count.dataset.one : count.dataset.template) ?? '{n}').replace('{n}', fmt.format(n));
+      none.hidden = n > 0;
+    };
+    q.addEventListener('input', apply);
+    chips.forEach((c) => c.addEventListener('click', () => {
+      region = c.dataset.region ?? '';
+      chips.forEach((o) => o.setAttribute('aria-pressed', String(o === c)));
+      apply();
+    }));
+  }
+</script>
+
+<style>
+  .head { padding-block: calc(var(--bar) + clamp(3rem, 9vw, 7rem)) clamp(2.5rem, 6vw, 4rem); }
+  .head .wrap { display: grid; gap: 1.6rem; }
+  .title { font-size: clamp(3.6rem, 11vw, 9.5rem); line-height: 0.9; }
+  :global(html[lang='fa']) .title { line-height: 1.3; }
+  .head .lede { max-width: 42rem; color: var(--fg); }
+  .contents { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin-top: clamp(1.5rem, 4vw, 3rem); border-top: 1px solid var(--fg); }
+  .contents a { display: grid; gap: 0.2rem; padding: 1.1rem 0 0.4rem; padding-inline-end: 1rem; color: var(--fg); text-decoration: none; }
+  .contents li + li a { padding-inline-start: 1.2rem; border-inline-start: 1px solid var(--line); }
+  .contents .n { font-size: clamp(2.4rem, 5vw, 4rem); font-weight: 200; line-height: 1; color: var(--lapis); transition: transform 0.4s var(--ease); }
+  .contents .l { font-size: 0.95rem; color: var(--muted); }
+  .contents a:hover .n { transform: translateY(-0.2rem); }
+
+  .special, .scales { padding-block: clamp(3.5rem, 8vw, 6rem); }
+  .section-head { display: grid; gap: 1rem; margin-bottom: clamp(1.5rem, 4vw, 2.5rem); }
+  .filter { position: sticky; top: var(--stick); z-index: 2; transition: top 0.45s var(--ease); display: grid; grid-template-columns: minmax(12rem, 20rem) minmax(0, 1fr) auto; gap: 0.8rem 1.2rem; align-items: center; padding-block: 0.9rem; margin-bottom: 1rem; background: color-mix(in srgb, var(--paper) 97%, transparent); backdrop-filter: blur(6px); border-bottom: 1px solid var(--line); }
+  .filter input { padding: 0.55rem 0.9rem; border: 1px solid var(--line); border-radius: 999px; background: transparent; }
+  .filter input:focus-visible { border-color: var(--fg); outline: 2px solid var(--lapis); outline-offset: 2px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+  .chips button { padding: 0.3rem 0.8rem; border: 1px solid var(--line); border-radius: 999px; background: transparent; font-size: 0.86rem; cursor: pointer; }
+  .chips button[aria-pressed='true'] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+  .count { font-size: 0.86rem; color: var(--muted); white-space: nowrap; }
+
+  .group { margin-top: clamp(1.8rem, 4vw, 2.8rem); }
+  .group[hidden] { display: none; }
+  .group-name { display: flex; gap: 0.6rem; align-items: baseline; font-size: 0.82rem; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); padding-bottom: 0.6rem; border-bottom: 1px solid var(--fg); }
+  :global(html[lang='fa']) .group-name { font-size: 0.95rem; letter-spacing: 0; }
+  .rows li { border-bottom: 1px solid var(--line); }
+  .rows li[hidden] { display: none; }
+  .rows a { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr) auto; gap: 0.3rem 2rem; align-items: center; padding: 1rem 0.8rem; margin-inline: -0.8rem; color: var(--fg); text-decoration: none; transition: background 0.3s var(--ease); }
+  .rows a:hover { background: color-mix(in srgb, var(--ink) 4%, transparent); }
+  .rows .name { font-size: clamp(1.35rem, 2.2vw, 1.9rem); line-height: 1.15; font-weight: 350; }
+  :global(html[lang='fa']) .rows .name { line-height: 1.6; }
+  .rows .what { color: var(--muted); font-size: 0.95rem; text-wrap: pretty; }
+  .lr { display: grid; gap: 0.1rem; justify-items: end; font-size: 0.86rem; white-space: nowrap; color: var(--muted); }
+  .lr abbr { text-decoration: none; font-weight: 600; color: var(--fg); }
+  .none { padding-block: 2rem; color: var(--muted); }
+
+  .rules { padding-block: clamp(4rem, 9vw, 7rem); }
+  .split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr); gap: 2rem clamp(2rem, 6vw, 6rem); align-items: start; }
+  .dark { border-top: 1px solid var(--fg); }
+  .dark a { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1.4fr) auto; }
+  .dark a:hover { background: color-mix(in srgb, var(--ivory) 6%, transparent); }
+  .go { color: var(--peridot); }
+  .dark .what { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+
+  .tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-top: 1px solid var(--fg); }
+  .tiles li { border-bottom: 1px solid var(--line); }
+  .tiles li:not(:nth-child(4n + 1)) { border-inline-start: 1px solid var(--line); }
+  .tiles a { display: grid; gap: 0.4rem; align-content: start; min-height: 11rem; padding: 1.2rem; color: var(--fg); text-decoration: none; transition: background 0.3s var(--ease); }
+  .tiles a:hover { background: color-mix(in srgb, var(--ink) 4%, transparent); }
+  .abbr { font-size: clamp(2rem, 3.4vw, 2.8rem); font-weight: 300; line-height: 1; letter-spacing: -0.03em; color: var(--lapis); }
+  .sname { font-weight: 500; line-height: 1.4; text-wrap: pretty; }
+  .sreg { font-size: 0.85rem; color: var(--muted); margin-top: auto; }
+
+  .rom { padding-block: clamp(3.5rem, 8vw, 6rem); }
+  .rom-link { display: grid; grid-template-columns: minmax(0, 0.7fr) minmax(0, 1.3fr); gap: 2rem clamp(2rem, 6vw, 5rem); align-items: center; color: var(--fg); text-decoration: none; }
+  .arc { width: 100%; max-width: 20rem; color: var(--ink); justify-self: center; }
+  :global([dir='rtl']) .arc { transform: scaleX(-1); }
+  .rom-words { display: grid; gap: 1.1rem; justify-items: start; }
+  .rom-words .lede { color: var(--fg); }
+  .rom-link:hover .btn { background: transparent; color: var(--fg); }
+
+  .fine-print { padding-block: 2rem 3rem; }
+  .note { color: var(--muted); font-size: 0.92rem; }
+
+  @media (max-width: 960px) {
+    .filter { grid-template-columns: 1fr; }
+    .split, .rom-link { grid-template-columns: 1fr; }
+    .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .tiles li:not(:nth-child(4n + 1)) { border-inline-start: 0; }
+    .tiles li:nth-child(2n) { border-inline-start: 1px solid var(--line); }
+    .contents { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .contents li + li:nth-child(3) a { border-inline-start: 0; padding-inline-start: 0; }
+  }
+  @media (max-width: 700px) {
+    .rows a, .dark a { grid-template-columns: 1fr auto; }
+    .rows .what { grid-column: 1 / -1; grid-row: 2; }
+  }
+</style>

@@ -27,7 +27,7 @@ const current = path.split('/')[0];
             rel={ext ? 'noopener' : undefined}
             aria-current={!ext && t.to === `${current}/` ? 'page' : undefined}
           >
-            {d.nav[t.id as 'atlas' | 'lab' | 'journal' | 'biomana']}
+            {d.nav[t.id]}
             {ext && <><Arrow out /><span class="visually-hidden">({d.nav.external})</span></>}
           </a>
         );
@@ -47,7 +47,7 @@ const current = path.split('/')[0];
           <a href={href(lang)}>{d.nav.home}</a>
           {links.map((t) => {
             const ext = isExternal(t.to);
-            return <a href={ext ? t.to : href(lang, t.to)} target={ext ? '_blank' : undefined} rel={ext ? 'noopener' : undefined}>{d.nav[t.id as 'atlas' | 'lab' | 'journal' | 'biomana']}{ext && <Arrow out />}</a>;
+            return <a href={ext ? t.to : href(lang, t.to)} target={ext ? '_blank' : undefined} rel={ext ? 'noopener' : undefined}>{d.nav[t.id]}{ext && <Arrow out />}</a>;
           })}
         </nav>
         <div class="sheet-langs" aria-label={d.nav.language}>
@@ -70,7 +70,10 @@ const current = path.split('/')[0];
     function update() {
       var y = window.scrollY;
       bar.classList.toggle('is-stuck', y > 24);
-      bar.classList.toggle('is-away', y > last && y > 320 && !bar.querySelector('details[open]'));
+      var away = y > last && y > 320 && !bar.querySelector('details[open]');
+      bar.classList.toggle('is-away', away);
+      // Sticky strips (filters, toggles) follow the bar up so nothing shows through above them.
+      document.documentElement.classList.toggle('bar-away', away);
       last = y; ticking = false;
     }
     window.addEventListener('scroll', function () { if (!ticking) { ticking = true; requestAnimationFrame(update); } }, { passive: true });

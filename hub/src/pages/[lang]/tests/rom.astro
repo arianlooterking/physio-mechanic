@@ -1,0 +1,230 @@
+---
+/** Normal range of motion by joint, men and women apart, with a check for a measured value. */
+import Base from '../../../layouts/Base.astro';
+import { LANG_CODES, type Lang } from '../../../i18n/langs';
+import { href, locale } from '../../../i18n';
+import { tests as dict } from '../../../i18n/dict/tests';
+import { formats, romRows, sourceHref, type RomRow } from '../../../clinic/catalog';
+
+export function getStaticPaths() {
+  return LANG_CODES.map((lang) => ({ params: { lang } }));
+}
+const lang = Astro.params.lang as Lang;
+const d = dict[lang];
+const f = formats(lang);
+const rows = romRows();
+const joints: { joint: RomRow['joint']; rows: RomRow[] }[] = [];
+for (const r of rows) {
+  const last = joints[joints.length - 1];
+  if (last && last.joint === r.joint) last.rows.push(r);
+  else joints.push({ joint: r.joint, rows: [r] });
+}
+const entry = (r: RomRow, sex: 'men' | 'women') => r[sex] ?? r.both;
+const arcPoint = (deg: number, radius: number) => {
+  const a = (Math.PI * (180 - Math.min(180, Math.max(0, deg)))) / 180;
+  return [60 + radius * Math.cos(a), 60 - radius * Math.sin(a)];
+};
+const arc = (from: number, to: number, radius: number) => {
+  const [x1, y1] = arcPoint(from, radius);
+  const [x2, y2] = arcPoint(to, radius);
+  return `M${x1.toFixed(2)} ${y1.toFixed(2)} A${radius} ${radius} 0 0 1 ${x2.toFixed(2)} ${y2.toFixed(2)}`;
+};
+const deg = (n: number) => `${f.whole(n)}°`;
+const sources = (rs: RomRow[]) => {
+  const seen = new Map<string, { cite: string; href?: string; who: string[] }>();
+  for (const r of rs) for (const e of [r.men, r.women, r.both]) {
+    if (!e) continue;
+    const s = seen.get(e.source.cite) ?? { cite: e.source.cite, href: sourceHref(e.source), who: [] };
+    const who = e.population?.[lang];
+    if (who && !s.who.includes(who)) s.who.push(who);
+    seen.set(e.source.cite, s);
+  }
+  return [...seen.values()];
+};
+---
+<Base lang={lang} path="tests/rom/" title={d.rom.title} description={d.rom.description} tone="paper">
+  <section class="paper head">
+    <div class="wrap">
+      <p class="crumb"><a class="link" href={href(lang, 'tests/')}>{d.index.title}</a></p>
+      <h1 class="display title">{d.rom.title}</h1>
+      <p class="lede">{d.rom.lede}</p>
+    </div>
+  </section>
+
+  <section class="paper body" data-ground="quiet" data-rom data-locale={locale(lang)} data-words={JSON.stringify({ within: d.rom.within, below: d.rom.below, above: d.rom.above, ofMean: d.rom.ofMean })}>
+    <div class="wrap">
+      <div class="bar" role="group" aria-label={d.rom.compare}>
+        <span class="eyebrow">{d.rom.compare}</span>
+        <button type="button" data-sex="men" aria-pressed="false">{d.rom.men}</button>
+        <button type="button" data-sex="women" aria-pressed="true">{d.rom.women}</button>
+      </div>
+
+      {joints.map((j) => (
+        <section class="joint" aria-labelledby={`j-${j.joint}`}>
+          <h2 class="display h2 jname" id={`j-${j.joint}`}>{d.rom.joint[j.joint]}</h2>
+          <ul class="rows" role="list">
+            {j.rows.map((r) => {
+              const both = !r.men && !r.women;
+              return (
+                <li class="row" data-row data-men={JSON.stringify(entry(r, 'men') && { m: entry(r, 'men')!.degrees, sd: entry(r, 'men')!.sd ?? null })} data-women={JSON.stringify(entry(r, 'women') && { m: entry(r, 'women')!.degrees, sd: entry(r, 'women')!.sd ?? null })}>
+                  <span class="motion">{r.motion[lang]}</span>
+                  <span class="norm">
+                    {(both ? (['women'] as const) : (['men', 'women'] as const)).map((sex) => {
+                      const e = entry(r, sex);
+                      return e && (
+                        <span class:list={['val num', { off: sex === 'men' }]} data-for={both ? undefined : sex}>
+                          <strong>{deg(e.degrees)}</strong>{e.sd !== undefined && <span class="sd"> ± {f.one(e.sd)}</span>}
+                        </span>
+                      );
+                    })}
+                  </span>
+                  <svg class="dial" viewBox="0 0 120 66" aria-hidden="true">
+                    <path d={arc(0, 180, 52)} class="track" />
+                    {(both ? (['women'] as const) : (['men', 'women'] as const)).map((sex) => {
+                      const e = entry(r, sex);
+                      if (!e) return null;
+                      return (
+                        <g class:list={[{ off: sex === 'men' }]} data-for={both ? undefined : sex}>
+                          {e.degrees > 0 && <path d={`M60 60 L${arcPoint(0, 52).join(' ')} ${arc(0, e.degrees, 52).replace(/^M[^A]+/, '')} Z`} class="sector" />}
+                          {e.sd !== undefined && <path d={arc(Math.max(0, e.degrees - e.sd), Math.min(180, e.degrees + e.sd), 52)} class="band" />}
+                          <line x1="60" y1="60" x2={arcPoint(e.degrees, 56)[0]} y2={arcPoint(e.degrees, 56)[1]} class="mean" />
+                        </g>
+                      );
+                    })}
+                    <line x1="60" y1="60" x2="60" y2="60" class="meas" data-meas />
+                    <circle cx="60" cy="60" r="2.5" class="pivot" />
+                  </svg>
+                  <label class="check">
+                    <span class="visually-hidden">{d.rom.measured}: {r.motion[lang]}</span>
+                    <input type="number" inputmode="numeric" min="0" max="200" step="1" placeholder={d.rom.measured} data-input />
+                    <span class="deg">°</span>
+                  </label>
+                  <span class="result" data-result aria-live="polite"></span>
+                </li>
+              );
+            })}
+          </ul>
+          <div class="src">
+            {sources(j.rows).map((s) => (
+              <p class="fine">
+                <span class="label">{d.test.source}</span> <span dir="ltr">{s.href ? <a class="link" href={s.href} target="_blank" rel="noopener">{s.cite}</a> : s.cite}</span>
+                {s.who.length > 0 && <><br /><span class="label">{d.rom.who}</span> {s.who.join(' / ')}</>}
+              </p>
+            ))}
+          </div>
+        </section>
+      ))}
+    </div>
+  </section>
+</Base>
+
+<script>
+  const root = document.querySelector<HTMLElement>('[data-rom]');
+  if (root) {
+    const words: Record<string, string> = JSON.parse(root.dataset.words ?? '{}');
+    const loc = root.dataset.locale ?? 'en';
+    const n1 = new Intl.NumberFormat(loc, { maximumFractionDigits: 1, useGrouping: false });
+    const pct = new Intl.NumberFormat(loc, { style: 'percent', maximumFractionDigits: 0 });
+    let sex: 'men' | 'women' = 'women';
+    const point = (deg: number, r: number) => {
+      const a = (Math.PI * (180 - Math.min(180, Math.max(0, deg)))) / 180;
+      return [60 + r * Math.cos(a), 60 - r * Math.sin(a)];
+    };
+    const rows = [...root.querySelectorAll<HTMLElement>('[data-row]')];
+    const evaluate = (row: HTMLElement) => {
+      const input = row.querySelector<HTMLInputElement>('[data-input]')!;
+      const out = row.querySelector<HTMLElement>('[data-result]')!;
+      const meas = row.querySelector<SVGLineElement>('[data-meas]')!;
+      const norm = JSON.parse(row.dataset[sex] || 'null') as { m: number; sd: number | null } | null;
+      const v = input.value.trim() === '' ? NaN : Number(input.value);
+      if (!Number.isFinite(v) || !norm) {
+        out.textContent = '';
+        out.dataset.tone = '';
+        meas.setAttribute('x2', '60');
+        meas.setAttribute('y2', '60');
+        return;
+      }
+      const [x, y] = point(v, 58);
+      meas.setAttribute('x2', x.toFixed(2));
+      meas.setAttribute('y2', y.toFixed(2));
+      const ofMean = norm.m > 0 ? words.ofMean.replace('{pct}', pct.format(v / norm.m)) : '';
+      if (norm.sd) {
+        const z = (v - norm.m) / norm.sd;
+        const zs = n1.format(Math.abs(Math.round(z * 10) / 10));
+        const text = Math.abs(z) <= 1 ? words.within : (z < 0 ? words.below : words.above).replace('{n}', zs);
+        out.textContent = ofMean ? `${text} · ${ofMean}` : text;
+        out.dataset.tone = Math.abs(z) <= 1 ? 'ok' : Math.abs(z) <= 2 ? 'mid' : 'far';
+      } else {
+        out.textContent = ofMean;
+        out.dataset.tone = '';
+      }
+    };
+    rows.forEach((row) => row.querySelector('[data-input]')!.addEventListener('input', () => evaluate(row)));
+    const buttons = [...root.querySelectorAll<HTMLButtonElement>('[data-sex]')];
+    buttons.forEach((b) =>
+      b.addEventListener('click', () => {
+        sex = b.dataset.sex as 'men' | 'women';
+        buttons.forEach((o) => o.setAttribute('aria-pressed', String(o === b)));
+        rows.forEach((row) => {
+          row.querySelectorAll<Element>('[data-for]').forEach((el) => {
+            el.classList.toggle('off', el.getAttribute('data-for') !== sex);
+          });
+          evaluate(row);
+        });
+      }),
+    );
+  }
+</script>
+
+<style>
+  .head { padding-block: calc(var(--bar) + clamp(2.5rem, 7vw, 5rem)) clamp(2rem, 5vw, 3rem); }
+  .head .wrap { display: grid; gap: 1.2rem; }
+  .crumb { font-size: 0.92rem; color: var(--muted); }
+  .crumb a { color: inherit; }
+  .title { font-size: clamp(3.2rem, 9vw, 7.5rem); line-height: 0.95; }
+  :global(html[lang='fa']) .title { line-height: 1.35; }
+  .head .lede { max-width: 44rem; color: var(--fg); }
+
+  .body { padding-block: 0 clamp(3rem, 7vw, 5rem); }
+  .bar { position: sticky; top: var(--stick); z-index: 2; transition: top 0.45s var(--ease); display: flex; gap: 0.5rem; align-items: center; padding-block: 0.9rem; background: color-mix(in srgb, var(--paper) 97%, transparent); backdrop-filter: blur(6px); border-bottom: 1px solid var(--line); }
+  .bar .eyebrow { margin-inline-end: 0.5rem; }
+  .bar button { padding: 0.35rem 0.95rem; border: 1px solid var(--line); border-radius: 999px; background: transparent; cursor: pointer; }
+  .bar button[aria-pressed='true'] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+
+  .joint { padding-top: clamp(2.2rem, 5vw, 3.5rem); }
+  .jname { padding-bottom: 0.8rem; border-bottom: 1px solid var(--fg); }
+  .row { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(7rem, 0.8fr) 6.5rem 8.5rem minmax(0, 1.3fr); gap: 0.6rem 1.4rem; align-items: center; padding-block: 0.75rem; border-bottom: 1px solid var(--line); }
+  .motion { font-weight: 500; text-wrap: pretty; }
+  .val strong { font-size: 1.5rem; font-weight: 300; }
+  .val.off { display: none; }
+  .sd { color: var(--muted); font-size: 0.9rem; }
+  .dial { width: 6.5rem; height: auto; overflow: visible; }
+  :global([dir='rtl']) .dial { transform: scaleX(-1); }
+  .dial :global(.track) { fill: none; stroke: var(--line); stroke-width: 1; }
+  .dial :global(.sector) { fill: color-mix(in srgb, var(--lapis) 10%, transparent); }
+  .dial :global(.band) { fill: none; stroke: color-mix(in srgb, var(--lapis) 45%, transparent); stroke-width: 5; }
+  .dial :global(.mean) { stroke: var(--lapis); stroke-width: 1.5; }
+  .dial :global(.meas) { stroke: var(--madder); stroke-width: 2.2; stroke-linecap: round; }
+  .dial :global(.pivot) { fill: var(--ink); }
+  .dial :global(g.off) { display: none; }
+  .check { display: inline-flex; align-items: center; gap: 0.3rem; }
+  .check input { width: 7rem; padding: 0.45rem 0.6rem; border: 1px solid var(--line); border-radius: 4px; background: transparent; }
+  .check input:focus-visible { border-color: var(--fg); outline: 2px solid var(--lapis); outline-offset: 2px; }
+  .deg { color: var(--muted); }
+  .result { font-size: 0.9rem; color: var(--muted); text-wrap: pretty; }
+  .result[data-tone='ok'] { color: var(--peridot-ink); }
+  .result[data-tone='mid'] { color: var(--fg); }
+  .result[data-tone='far'] { color: var(--madder); font-weight: 600; }
+  .src { padding-top: 0.9rem; display: grid; gap: 0.5rem; }
+  .fine { font-size: 0.84rem; color: var(--muted); line-height: 1.6; }
+  .fine a { overflow-wrap: anywhere; }
+  .label { font-weight: 600; color: var(--fg); }
+
+  @media (max-width: 900px) {
+    .row { grid-template-columns: minmax(0, 1fr) auto; }
+    .dial { grid-row: span 2; grid-column: 2; width: 5.5rem; }
+    .norm { grid-column: 1; }
+    .check { grid-column: 1; }
+    .result { grid-column: 1 / -1; }
+  }
+</style>

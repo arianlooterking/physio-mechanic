@@ -30,6 +30,8 @@
   --ease: cubic-bezier(0.22, 0.8, 0.2, 1);
   --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
   --bar: 4.5rem;
+  /* where a full-width sticky strip sits: under the bar, or at the very top while the bar is away */
+  --stick: var(--bar);
 }
 
 /* A surface sets its own colours; everything inside reads them. */
@@ -158,6 +160,11 @@ html[lang='fa'] .lede { line-height: 2; }
   background: var(--ivory); color: var(--ink); padding: 0.6rem 1rem; border-radius: 8px; text-decoration: none;
 }
 .skip:focus { top: 1rem; }
+
+html.bar-away { --stick: 0px; }
+
+/* the hidden attribute always wins over a component's display rule */
+[hidden] { display: none !important; }
 
 .visually-hidden {
   position: absolute !important; width: 1px; height: 1px; overflow: hidden;

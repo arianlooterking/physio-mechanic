@@ -22,7 +22,7 @@ const links = TOOLS.filter((t) => t.nav && t.to);
         <ul role="list">
           {links.map((t) => {
             const ext = isExternal(t.to);
-            return <li><a href={ext ? t.to : href(lang, t.to)} target={ext ? '_blank' : undefined} rel={ext ? 'noopener' : undefined}>{d.nav[t.id as 'atlas' | 'lab' | 'journal' | 'biomana']}{ext && <Arrow out />}</a></li>;
+            return <li><a href={ext ? t.to : href(lang, t.to)} target={ext ? '_blank' : undefined} rel={ext ? 'noopener' : undefined}>{d.nav[t.id]}{ext && <Arrow out />}</a></li>;
           })}
         </ul>
       </nav>

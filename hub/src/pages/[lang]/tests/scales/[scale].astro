@@ -1,0 +1,271 @@
+---
+/** An outcome-scale scorer: type the answers from the paper form, read the score as you go. */
+import Base from '../../../../layouts/Base.astro';
+import { LANG_CODES, type Lang } from '../../../../i18n/langs';
+import { fill, href, locale } from '../../../../i18n';
+import { tests as dict } from '../../../../i18n/dict/tests';
+import { SCALES, formats, sourceHref } from '../../../../clinic/catalog';
+import type { OutcomeScale } from '../../../../clinic/types';
+
+export function getStaticPaths() {
+  return LANG_CODES.flatMap((lang) => SCALES.map((s) => ({ params: { lang, scale: s.id }, props: { s } })));
+}
+const lang = Astro.params.lang as Lang;
+const { s } = Astro.props as { s: OutcomeScale };
+const d = dict[lang];
+const f = formats(lang);
+const values = Array.from({ length: s.itemMax - s.itemMin + 1 }, (_, i) => s.itemMin + i);
+const psfs = s.scoring.kind === 'mean';
+const painItems = s.scoring.kind === 'spadi' ? s.scoring.painItems : 0;
+const others = SCALES.filter((o) => o.id !== s.id);
+const words = {
+  answered: d.scales.answered, empty: d.scales.empty, tooMany: d.scales.tooMany, noneBlank: d.scales.noneBlank,
+  subscale: d.scales.subscale, better: d.scales.better, worse: d.scales.worse, important: d.scales.important,
+  notImportant: d.scales.notImportant, same: d.scales.same,
+};
+const bands = (s.bands ?? []).map((b) => ({ upTo: b.upTo, label: b.label[lang] }));
+---
+<Base lang={lang} path={`tests/scales/${s.id}/`} title={`${s.abbr} · ${s.name[lang]}`} description={s.about[lang]} tone="paper">
+  <section class="paper head">
+    <div class="wrap">
+      <p class="crumb"><a class="link" href={href(lang, 'tests/')}>{d.index.title}</a><span aria-hidden="true"> / </span><a class="link" href={href(lang, 'tests/#scales')}>{d.index.scales}</a></p>
+      <div class="title-row">
+        <p class="abbr display" dir="ltr">{s.abbr}</p>
+        <div class="title-words">
+          <h1 class="display h2">{s.name[lang]}</h1>
+          <p class="lede">{s.about[lang]}</p>
+          <p class="facts">{fill(lang, d.scales.items, { n: s.items, min: s.itemMin, max: s.itemMax })}<span aria-hidden="true"> · </span>{s.better === 'higher' ? d.scales.higher : d.scales.lower}</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="paper scorer" data-ground="quiet">
+    <form class="wrap score-grid" data-scorer data-scale={JSON.stringify(s)} data-words={JSON.stringify(words)} data-bands={JSON.stringify(bands)} data-locale={locale(lang)} onsubmit="return false">
+      <div class="items">
+        <p class="hint">{d.scales.form} {d.scales.private}</p>
+        {Array.from({ length: s.items }, (_, i) => (
+          <>
+            {painItems > 0 && i === 0 && <h2 class="part eyebrow">{d.scales.pain}</h2>}
+            {painItems > 0 && i === painItems && <h2 class="part eyebrow">{d.scales.disability}</h2>}
+            <fieldset class="item" data-item={i}>
+              <legend><span class="num">{psfs ? fill(lang, d.scales.activity, { n: i + 1 }) : fill(lang, d.scales.item, { n: i + 1 })}</span></legend>
+              {psfs && <input class="act" type="text" placeholder={d.scales.activityName} aria-label={d.scales.activityName} maxlength="80" />}
+              <div class={`choices ${values.length > 6 ? 'wide' : ''}`}>
+                {values.map((v) => (
+                  <label>
+                    <input type="radio" name={`i${i}`} value={v} />
+                    <span class="num">{f.whole(v)}</span>
+                  </label>
+                ))}
+              </div>
+              <button type="button" class="clear" data-clear aria-label={`${d.scales.clear}: ${i + 1}`}>×</button>
+            </fieldset>
+          </>
+        ))}
+      </div>
+
+      <aside class="panel" aria-live="polite">
+        <p class="eyebrow">{d.scales.score}</p>
+        <p class="score"><span class="num big" data-out="score">–</span> <span class="of">{fill(lang, d.scales.of, { max: s.scoreMax })}</span></p>
+        <div class="gauge" aria-hidden="true"><span data-out="gauge"></span></div>
+        {s.scoring.kind === 'spadi' && (
+          <dl class="parts">
+            <div><dt>{d.scales.pain}</dt><dd class="num" data-out="pain">–</dd></div>
+            <div><dt>{d.scales.disability}</dt><dd class="num" data-out="disability">–</dd></div>
+          </dl>
+        )}
+        <p class="band" data-out="band"></p>
+        <p class="state" data-out="state">{d.scales.empty}</p>
+        {s.mcid && (
+          <p class="mcid">{fill(lang, d.scales.mcid, { n: s.mcid.value })}<span class="who">{s.mcid.population[lang]}</span></p>
+        )}
+        <div class="compare">
+          <label>
+            <span>{d.scales.compare}</span>
+            <input type="number" inputmode="decimal" min={s.scoreMin} max={s.scoreMax} step="0.1" data-earlier placeholder={d.scales.earlier} />
+          </label>
+          <p class="change" data-out="change"></p>
+        </div>
+        <button type="reset" class="reset">{d.scales.reset}</button>
+      </aside>
+      <p class="mini" aria-hidden="true"><span class="eyebrow">{d.scales.score}</span> <span class="num" data-out="mini">–</span> <span class="of">{fill(lang, d.scales.of, { max: s.scoreMax })}</span></p>
+    </form>
+  </section>
+
+  <section class="paper sources">
+    <div class="wrap src-grid">
+      <p class="fine"><span class="label">{d.test.source}</span> <span dir="ltr">{sourceHref(s.source) ? <a class="link" href={sourceHref(s.source)} target="_blank" rel="noopener">{s.source.cite}</a> : s.source.cite}</span></p>
+      {s.mcid && <p class="fine"><span class="label">MCID</span> <span dir="ltr">{sourceHref(s.mcid.source) ? <a class="link" href={sourceHref(s.mcid.source)} target="_blank" rel="noopener">{s.mcid.source.cite}</a> : s.mcid.source.cite}</span></p>}
+      <nav aria-label={d.scales.others} class="others">
+        <h2 class="eyebrow">{d.scales.others}</h2>
+        <ul role="list">{others.map((o) => <li><a class="link" href={href(lang, `tests/scales/${o.id}/`)} dir="ltr">{o.abbr}</a></li>)}</ul>
+      </nav>
+    </div>
+  </section>
+</Base>
+
+<script>
+  import { band, change, score } from '../../../../clinic/scoring';
+  import type { OutcomeScale } from '../../../../clinic/types';
+
+  const form = document.querySelector<HTMLFormElement>('[data-scorer]');
+  if (form) {
+    const scale: OutcomeScale = JSON.parse(form.dataset.scale!);
+    const w: Record<string, string> = JSON.parse(form.dataset.words!);
+    const loc = form.dataset.locale ?? 'en';
+    const n1 = new Intl.NumberFormat(loc, { maximumFractionDigits: 1, useGrouping: false });
+    const n0 = new Intl.NumberFormat(loc, { maximumFractionDigits: 0, useGrouping: false });
+    const out = (k: string) => form.querySelector<HTMLElement>(`[data-out="${k}"]`);
+    const earlier = form.querySelector<HTMLInputElement>('[data-earlier]')!;
+    const fill = (t: string, vars: Record<string, string>) => t.replace(/\{(\w+)\}/g, (_, k) => vars[k] ?? '');
+    const round = (v: number) => Math.round(v * 10) / 10;
+
+    const read = () =>
+      [...form.querySelectorAll<HTMLFieldSetElement>('[data-item]')].map((fs) => {
+        const c = fs.querySelector<HTMLInputElement>('input[type=radio]:checked');
+        return c ? Number(c.value) : null;
+      });
+
+    const update = () => {
+      const values = read();
+      const r = score(scale, values);
+      const answered = values.filter((v) => v !== null).length;
+      const st = out('state')!;
+      const gauge = out('gauge')!;
+      if (r.ok) {
+        const v = round(r.value);
+        out('score')!.textContent = n1.format(v);
+        out('mini')!.textContent = n1.format(v);
+        const frac = (v - scale.scoreMin) / (scale.scoreMax - scale.scoreMin);
+        gauge.style.inlineSize = `${Math.max(0, Math.min(1, frac)) * 100}%`;
+        gauge.dataset.good = String(scale.better === 'higher' ? frac >= 0.5 : frac < 0.5);
+        if (r.parts) {
+          out('pain')!.textContent = n1.format(round(r.parts.pain));
+          out('disability')!.textContent = n1.format(round(r.parts.disability));
+        }
+        const b = band(scale, v);
+        const bands: { upTo: number; label: string }[] = JSON.parse(form.dataset.bands ?? '[]');
+        out('band')!.textContent = b ? bands.find((x) => x.upTo === b.upTo)?.label ?? '' : '';
+        st.textContent = fill(w.answered, { n: n0.format(answered), total: n0.format(scale.items) });
+        st.dataset.bad = 'false';
+        const e = earlier.value.trim() === '' ? NaN : Number(earlier.value);
+        const ch = out('change')!;
+        if (Number.isFinite(e)) {
+          const c = change(scale, e, v);
+          const size = n1.format(Math.abs(round(c.delta)));
+          ch.textContent = c.delta === 0 ? w.same : `${fill(c.improved ? w.better : w.worse, { n: size })}${c.important === null ? '' : ' ' + (c.important ? w.important : w.notImportant)}`;
+          ch.dataset.dir = c.delta === 0 ? '' : c.improved ? 'up' : 'down';
+        } else ch.textContent = '';
+      } else {
+        out('score')!.textContent = '–';
+        out('mini')!.textContent = '–';
+        gauge.style.inlineSize = '0';
+        out('band')!.textContent = '';
+        if (out('pain')) { out('pain')!.textContent = '–'; out('disability')!.textContent = '–'; }
+        out('change')!.textContent = '';
+        st.dataset.bad = String(r.reason !== 'empty');
+        st.textContent =
+          r.reason === 'empty' ? w.empty
+          : r.reason === 'subscale-blank' ? w.subscale
+          : scale.maxMissing === 0 ? w.noneBlank
+          : fill(w.tooMany, { n: n0.format(scale.maxMissing) });
+        if (r.reason !== 'empty') st.textContent += ' ' + fill(w.answered, { n: n0.format(answered), total: n0.format(scale.items) });
+      }
+    };
+
+    form.addEventListener('change', update);
+    earlier.addEventListener('input', update);
+    form.querySelectorAll<HTMLButtonElement>('[data-clear]').forEach((b) =>
+      b.addEventListener('click', () => {
+        b.closest('fieldset')!.querySelectorAll<HTMLInputElement>('input[type=radio]').forEach((i) => (i.checked = false));
+        update();
+      }),
+    );
+    form.addEventListener('reset', () => setTimeout(update));
+    update();
+  }
+</script>
+
+<style>
+  .head { padding-block: calc(var(--bar) + clamp(2.5rem, 7vw, 5rem)) clamp(2rem, 5vw, 3.5rem); }
+  .head .wrap { display: grid; gap: 1.2rem; }
+  .crumb { font-size: 0.92rem; color: var(--muted); }
+  .crumb a { color: inherit; }
+  .title-row { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 1rem clamp(2rem, 5vw, 4rem); align-items: start; padding-top: 1.4rem; border-top: 1px solid var(--fg); }
+  .abbr { font-size: clamp(4rem, 12vw, 10rem); font-weight: 200; line-height: 0.85; letter-spacing: -0.05em; color: var(--lapis); }
+  .title-words { display: grid; gap: 0.9rem; padding-top: 0.6rem; }
+  .facts { font-weight: 600; font-size: 0.95rem; }
+
+  .scorer { padding-block: clamp(2rem, 5vw, 3.5rem) clamp(3rem, 7vw, 5rem); }
+  .score-grid { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(16rem, 1fr); gap: 2.5rem clamp(2rem, 5vw, 5rem); align-items: start; }
+  .hint { color: var(--muted); font-size: 0.9rem; margin-bottom: 1rem; text-wrap: pretty; }
+  .part { margin-top: 1.6rem; padding-bottom: 0.5rem; border-bottom: 1px solid var(--fg); }
+  .items { display: grid; }
+  .item { display: grid; grid-template-columns: 6.5rem minmax(0, 1fr) auto; gap: 0.5rem 1rem; align-items: center; margin: 0; padding: 0.7rem 0; border: 0; border-bottom: 1px solid var(--line); }
+  .item legend { float: inline-start; width: 6.5rem; padding: 0; font-size: 0.9rem; color: var(--muted); }
+  .item:has(input:checked) legend { color: var(--fg); font-weight: 600; }
+  .act { grid-column: 2 / -1; padding: 0.4rem 0.7rem; border: 1px solid var(--line); border-radius: 4px; background: transparent; }
+  .choices { display: flex; flex-wrap: wrap; gap: 0.3rem; }
+  .choices label { position: relative; }
+  .choices input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+  .choices span { display: grid; place-items: center; min-width: 2.4rem; height: 2.4rem; padding-inline: 0.4rem; border: 1px solid var(--line); border-radius: 999px; font-size: 0.98rem; transition: background 0.2s var(--ease), color 0.2s var(--ease), border-color 0.2s var(--ease); }
+  .choices.wide span { min-width: 2.15rem; height: 2.15rem; }
+  .choices input:hover + span { border-color: var(--fg); }
+  .choices input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .choices input:checked + span { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+  .clear { width: 2rem; height: 2rem; border: 0; background: transparent; color: var(--muted); font-size: 1.2rem; cursor: pointer; border-radius: 50%; }
+  .clear:hover { background: var(--line); color: var(--fg); }
+
+  .panel { position: sticky; top: calc(var(--bar) + 1.5rem); display: grid; gap: 0.9rem; padding: clamp(1.3rem, 2.5vw, 1.9rem); background: var(--night); color: var(--ivory); --muted: color-mix(in srgb, var(--ivory) 66%, var(--night)); --line: color-mix(in srgb, var(--ivory) 20%, transparent); }
+  .score { display: flex; align-items: baseline; gap: 0.6rem; }
+  .big { font-size: clamp(3.6rem, 7vw, 5.6rem); font-weight: 200; line-height: 1; }
+  .of { color: var(--muted); }
+  .gauge { height: 4px; background: var(--line); border-radius: 999px; overflow: hidden; }
+  .gauge span { display: block; block-size: 100%; inline-size: 0; background: var(--saffron); transition: inline-size 0.4s var(--ease); }
+  .gauge span[data-good='true'] { background: var(--peridot); }
+  .parts { display: grid; grid-template-columns: 1fr 1fr; margin: 0; }
+  .parts dt { font-size: 0.82rem; color: var(--muted); }
+  .parts dd { margin: 0; font-size: 1.6rem; font-weight: 300; }
+  .band { font-size: 1.2rem; font-weight: 500; color: var(--saffron); min-height: 1.2em; }
+  .band:empty { display: none; }
+  .state { font-size: 0.9rem; color: var(--muted); text-wrap: pretty; }
+  .state[data-bad='true'] { color: var(--saffron); }
+  .mcid { font-size: 0.9rem; padding-top: 0.8rem; border-top: 1px solid var(--line); text-wrap: pretty; }
+  .mcid .who { display: block; margin-top: 0.25rem; color: var(--muted); font-size: 0.82rem; }
+  .compare { display: grid; gap: 0.5rem; }
+  .compare label { display: grid; gap: 0.4rem; font-size: 0.88rem; color: var(--muted); }
+  .compare input { padding: 0.5rem 0.75rem; border: 1px solid var(--line); border-radius: 4px; background: transparent; color: var(--ivory); max-width: 10rem; }
+  .change { font-weight: 500; min-height: 1.2em; text-wrap: pretty; }
+  .change[data-dir='up'] { color: var(--peridot); }
+  .change[data-dir='down'] { color: var(--saffron); }
+  .reset { justify-self: start; padding: 0.45rem 0.95rem; border: 1px solid var(--line); border-radius: 999px; background: transparent; color: var(--ivory); font-size: 0.88rem; cursor: pointer; }
+  .reset:hover { border-color: var(--ivory); }
+
+  .sources { padding-block: 0 4rem; }
+  .src-grid { display: grid; gap: 0.8rem; padding-top: 1.4rem; border-top: 1px solid var(--fg); }
+  .fine { font-size: 0.85rem; color: var(--muted); line-height: 1.6; }
+  .fine a { overflow-wrap: anywhere; }
+  .label { font-weight: 600; color: var(--fg); }
+  .others { display: grid; gap: 0.6rem; margin-top: 1rem; }
+  .others ul { display: flex; flex-wrap: wrap; gap: 0.4rem 1.6rem; }
+
+  .mini { display: none; }
+  @media (max-width: 900px) {
+    .score-grid { grid-template-columns: 1fr; }
+    .panel { position: static; }
+    .title-row { grid-template-columns: 1fr; }
+    .mini { display: flex; align-items: baseline; gap: 0.6rem; position: sticky; bottom: 0; z-index: 3; order: 1; margin: 0 calc(-1 * var(--gutter)); padding: 0.7rem var(--gutter); background: var(--night); color: var(--ivory); }
+    .mini .num { font-size: 1.8rem; font-weight: 300; line-height: 1; }
+    .mini .of, .mini .eyebrow { color: color-mix(in srgb, var(--ivory) 66%, var(--night)); }
+    .items { order: 0; }
+    .panel { order: 2; }
+  }
+  @media (max-width: 560px) {
+    .item { grid-template-columns: 1fr auto; }
+    .item legend { width: auto; }
+    .choices { grid-column: 1 / -1; grid-row: 2; }
+    .act { grid-column: 1 / -1; }
+    .clear { grid-column: 2; grid-row: 1; }
+  }
+</style>
