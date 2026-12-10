@@ -1,6 +1,6 @@
 // Checks the built site in dist/. Run `astro build` first; `npm run verify` does both.
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
-import { join, relative } from 'node:path';
+import { join, relative, sep } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { LANGS } from '../src/i18n/langs';
 import { TOOLS, isExternal } from '../src/site/site';
@@ -24,7 +24,8 @@ function files(ext: string, dir = dist): string[] {
   });
 }
 const pages = files('.html');
-const name = (file: string) => relative(dist, file);
+/** The page's path inside dist/, always with forward slashes (Windows gives backslashes). */
+const name = (file: string) => relative(dist, file).split(sep).join('/');
 const pending = new RegExp(`^/(${LANGS.map((l) => l.code).join('|')})/(${AREAS_NOT_BUILT_YET.join('|') || '-'})/`);
 
 /** Where an address inside the site should be found on disk, or null if it is not ours to check. */
