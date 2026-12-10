@@ -5,9 +5,9 @@ export const common = defineDict({
   en: {
     site: {
       title: 'Leila Pourzebarjad',
-      tagline: 'Atlas, lab and journal of human movement',
+      tagline: 'Anatomy, clinical tools and notes on human movement',
       description:
-        'The working desk of Dr. Leila Pourzebarjad: a 3D anatomy atlas, simulations of the forces in the body, and notes on human movement, in Persian, Turkish and English.',
+        'The working desk of Dr. Leila Pourzebarjad: a 3D anatomy atlas, clinical tests with their evidence, home exercise programs, case studies, simulations of the forces in the body and notes on human movement, in Persian, Turkish and English.',
     },
     nav: {
       home: 'Home', atlas: 'Atlas', lab: 'Lab', journal: 'Journal', biomana: 'Biomana',
@@ -32,9 +32,9 @@ export const common = defineDict({
   fa: {
     site: {
       title: 'لیلا پورزبرجد',
-      tagline: 'اطلس، آزمایشگاه و ژورنال حرکت انسان',
+      tagline: 'آناتومی، ابزارهای بالینی و یادداشت‌هایی دربارهٔ حرکت انسان',
       description:
-        'میز کار دکتر لیلا پورزبرجد: اطلس سه‌بعدی آناتومی، شبیه‌سازی نیروهای بدن و یادداشت‌هایی دربارهٔ حرکت انسان، به فارسی، ترکی و انگلیسی.',
+        'میز کار دکتر لیلا پورزبرجد: اطلس سه‌بعدی آناتومی، تست‌های بالینی با شواهدشان، برنامهٔ تمرین در خانه، مطالعهٔ موردی، شبیه‌سازی نیروهای بدن و یادداشت‌هایی دربارهٔ حرکت انسان، به فارسی، ترکی و انگلیسی.',
     },
     nav: {
       home: 'خانه', atlas: 'اطلس', lab: 'آزمایشگاه', journal: 'ژورنال', biomana: 'بیومانا',
@@ -59,9 +59,9 @@ export const common = defineDict({
   tr: {
     site: {
       title: 'Leila Pourzebarjad',
-      tagline: 'İnsan hareketinin atlası, laboratuvarı ve günlüğü',
+      tagline: 'Anatomi, klinik araçlar ve insan hareketi üzerine notlar',
       description:
-        'Dr. Leila Pourzebarjad’ın çalışma masası: üç boyutlu anatomi atlası, vücuttaki kuvvetlerin simülasyonları ve insan hareketi üzerine notlar. Farsça, Türkçe ve İngilizce.',
+        'Dr. Leila Pourzebarjad’ın çalışma masası: üç boyutlu anatomi atlası, kanıtlarıyla klinik testler, ev egzersiz programları, vaka çalışmaları, vücuttaki kuvvetlerin simülasyonları ve insan hareketi üzerine notlar. Farsça, Türkçe ve İngilizce.',
     },
     nav: {
       home: 'Ana sayfa', atlas: 'Atlas', lab: 'Laboratuvar', journal: 'Günlük', biomana: 'Biomana',

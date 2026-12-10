@@ -1,7 +1,10 @@
 # The website of Dr. Leila Pourzebarjad
 
-Her own site and her working desk: a 3D anatomy **atlas**, a **lab** of small biomechanics simulations,
-a **journal** for her notes and articles, and a door to **Biomana** (the course app at the repo root).
+Her own site and her working desk: a 3D anatomy **atlas**, **clinical tests** (special tests with their
+evidence and a live nomogram, decision rules, outcome scales, normal range of motion), **exercise programs**
+(an illustrated library, a builder and a patient handout in the patient's language), **case studies**, a
+**lab** of small biomechanics simulations, a **journal** for her notes and articles, and a door to
+**Biomana** (the course app at the repo root).
 Physiotherapists and students visit it; she uses it every day and says what should come next.
 Claude builds and maintains it.
 
@@ -34,6 +37,9 @@ Claude builds and maintains it.
 | Atlas | `src/pages/[lang]/atlas/` | renderer `src/atlas/engine.ts`, explorer `src/atlas/explorer.ts` (+ `camera`, `search`, `hash`, `quiz`, `structures`), names `src/atlas/names.ts` and `src/atlas/glossary/{fa,tr}.json`, `dict/atlas.ts` |
 | Lab | `src/pages/[lang]/lab/` | model `src/lab/elbow.ts`, drawing `elbow-figure.ts`, chart `elbow-chart.ts`, page script `elbow-sim.ts`, `dict/lab.ts` |
 | Journal | `src/pages/[lang]/journal/` | notes in `src/content/journal/<slug>/<lang>.md`, helpers `src/site/journal.ts`, type `src/styles/prose.css`, `dict/journal.ts` |
+| Clinical tests | `src/pages/[lang]/tests/` (`[test]`, `rules/[rule]`, `scales/[scale]`, `rom`) | data with sources in `src/clinic/data/*.ts` (types `src/clinic/types.ts`), order and helpers `src/clinic/catalog.ts`, Bayes `probability.ts`, nomogram `nomogram.ts` + `nomogram-ui.ts`, scoring `scoring.ts`, `dict/tests.ts` |
+| Exercise programs | `src/pages/[lang]/exercises/` (library + builder, `handout`) | exercises `src/clinic/data/exercises.ts`, figures `src/clinic/figure/` (rig, props, one pose per exercise), program code and dose wording `src/clinic/program.ts`, `dict/exercises.ts` |
+| Case studies | `src/pages/[lang]/cases/` | cases `src/clinic/data/cases.ts`, player state `src/clinic/case-player.ts`, `dict/cases.ts` |
 | Credits | `src/pages/[lang]/credits.astro` | `dict/credits.ts`, `public/atlas/ATTRIBUTION.md` |
 | Shared | `src/layouts/Base.astro`, `src/components/` | `dict/common.ts`, the list of tools on the desk in `src/site/site.ts` (`TOOLS`) |
 
@@ -46,6 +52,11 @@ nerve then bone, as the landing page scrolls. Behind every surface lies the livi
 program into a window-fixed canvas clipped to each surface. A reading or working surface asks for less of it
 with `data-ground="quiet"`, or none with `data-ground="off"`. Estedad's tabular figures are too wide, so
 numbers are proportional (`.num`).
+
+Clinical content rules: every number has a source the page links (DOI or PubMed); no questionnaire text
+that is under copyright (scales show item counts and scoring, not the items); a figure computed here rather
+than reported by the source is marked with an asterisk. A new exercise needs its words in three languages, a
+pose in `src/clinic/figure/poses.ts` (the tests fail without one) and `perSide` if it is done one side at a time.
 
 ## Everyday jobs
 **Add a journal note.** Make `src/content/journal/<slug>/` and add `fa.md`, `tr.md`, `en.md` (a language

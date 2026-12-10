@@ -4,7 +4,7 @@ import { defineDict } from '../index';
 export const home = defineDict({
   en: {
     hero: {
-      lede: 'An anatomy atlas you can turn in your hands, simulations you can move, and notes on human movement. In Persian, Turkish and English.',
+      lede: 'An anatomy atlas you can turn in your hands, clinical tests with their evidence, exercise programs for patients, cases to reason through, and simulations you can move. In Persian, Turkish and English.',
       scroll: 'Scroll to look closer',
       figure: 'A three-dimensional anatomical figure: muscles over nerves over bone.',
       loading: 'Loading the figure',
@@ -66,7 +66,7 @@ export const home = defineDict({
   },
   fa: {
     hero: {
-      lede: 'اطلسی از بدن که می‌شود در دست چرخاند، شبیه‌سازی‌هایی که می‌شود تکانشان داد، و یادداشت‌هایی دربارهٔ حرکت انسان. به فارسی، ترکی و انگلیسی.',
+      lede: 'اطلسی از بدن که می‌شود در دست چرخاند، تست‌های بالینی با شواهدشان، برنامهٔ تمرینی برای بیمار، موردهایی برای استدلال بالینی و شبیه‌سازی‌هایی که می‌شود تکانشان داد. به فارسی، ترکی و انگلیسی.',
       scroll: 'پایین بیایید و نزدیک‌تر نگاه کنید',
       figure: 'پیکرهٔ سه‌بعدی آناتومی: عضله روی عصب، عصب روی استخوان.',
       loading: 'پیکره در حال بار شدن است',
@@ -128,7 +128,7 @@ export const home = defineDict({
   },
   tr: {
     hero: {
-      lede: 'Elinizde çevirebileceğiniz bir anatomi atlası, oynatabileceğiniz simülasyonlar ve insan hareketi üzerine notlar. Farsça, Türkçe ve İngilizce.',
+      lede: 'Elinizde çevirebileceğiniz bir anatomi atlası, kanıtlarıyla klinik testler, hastalar için egzersiz programları, üzerine düşünülecek vakalar ve oynatabileceğiniz simülasyonlar. Farsça, Türkçe ve İngilizce.',
       scroll: 'Yakından bakmak için kaydırın',
       figure: 'Üç boyutlu anatomik figür: kemiğin üstünde sinir, sinirin üstünde kas.',
       loading: 'Figür yükleniyor',
