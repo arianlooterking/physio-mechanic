@@ -93,9 +93,10 @@ in the PZB1 format (`src/atlas/codec.ts`). Two sets: `figure` (landing page, abo
 (explorer, about 2.4 MB). If the selection or the processing changes, update ATTRIBUTION.md and the note
 "How the atlas was made".
 
-**Answer her requests.** On the computer that deploys (the token lives there in `hub/.agent-token`,
-gitignored): `node scripts/desk-inbox.mjs` lists the open requests, oldest first, with the page or note each is
-about. Mark one `seen` or `working` when you start, do the work on the branch, deploy, then answer with what
+**Answer her requests.** A scheduled cloud run does this every evening (Tehran time) in the cloud environment
+`physio-mechanic`, where the token is a network secret for the site's host and never reaches the session; on the
+computer that deploys it lives in `hub/.agent-token` (gitignored). `node scripts/desk-inbox.mjs` lists the open
+requests, oldest first, with the page or note each is about. Mark one `seen` or `working` when you start, do the work on the branch, deploy, then answer with what
 you did and a link: `node scripts/desk-inbox.mjs --answer <id> --status done --text "…"`. Use `question`
 when you need her answer, and write in the language she wrote in. Her replies arrive on the same request.
 The page polls every minute, so an answer shows up while she has the desk open.

@@ -9,7 +9,9 @@
  *   AGENT_TOKEN=… node scripts/desk-inbox.mjs --json               the raw answer, for another program
  *
  * DESK_URL defaults to the live site. AGENT_TOKEN is the Worker secret of the same name, from the environment or
- * from hub/.agent-token (gitignored); it never goes in the repository or in a command that is logged. Statuses: seen, working, question (she must answer), done.
+ * from hub/.agent-token (gitignored); it never goes in the repository or in a command that is logged. In the cloud
+ * environment the token is a network secret instead: the proxy adds the Authorization header for this host, so the
+ * script sends none of its own. Statuses: seen, working, question (she must answer), done.
  * Write answers in the language she wrote in (each request has `lang`), plainly, and link what you made.
  */
 import { existsSync, readFileSync } from 'node:fs';
@@ -25,20 +27,28 @@ const value = (name) => {
   return i >= 0 ? args[i + 1] : undefined;
 };
 
-if (TOKEN.length < 32) {
-  console.error('Set AGENT_TOKEN or write it to hub/.agent-token (the Worker secret, at least 32 characters).');
+if (TOKEN && TOKEN.length < 32) {
+  console.error('AGENT_TOKEN is too short: it must be the Worker secret (at least 32 characters).');
   process.exit(2);
 }
+const NO_TOKEN =
+  'No desk token reached the site. Set AGENT_TOKEN, write it to hub/.agent-token, or (in the cloud) save it as a ' +
+  'network secret for this host: Bearer, header Authorization.';
 
 async function call(method, path, body) {
   const res = await fetch(BASE + path, {
     method,
-    headers: { authorization: `Bearer ${TOKEN}`, accept: 'application/json', ...(body ? { 'content-type': 'application/json' } : {}) },
+    headers: {
+      accept: 'application/json',
+      ...(TOKEN ? { authorization: `Bearer ${TOKEN}` } : {}),
+      ...(body ? { 'content-type': 'application/json' } : {}),
+    },
     body: body ? JSON.stringify(body) : undefined,
   });
   const data = await res.json().catch(() => ({ error: `HTTP ${res.status}` }));
   if (!res.ok) {
     console.error(`${method} ${path}: ${res.status} ${data.error ?? ''}`);
+    if (res.status === 403) console.error(NO_TOKEN);
     process.exit(1);
   }
   return data;
