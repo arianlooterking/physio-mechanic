@@ -7,7 +7,7 @@
 import Base from '../../../layouts/Base.astro';
 import Arrow from '../../../components/Arrow.astro';
 import { LANG_CODES, type Lang } from '../../../i18n/langs';
-import { fill, href } from '../../../i18n';
+import { fill, href, sep } from '../../../i18n';
 import { cases as dict } from '../../../i18n/dict/cases';
 import { tests } from '../../../i18n/dict/tests';
 import { CASE_STUDIES } from '../../../clinic/data/cases';
@@ -45,7 +45,7 @@ const words = {
     <div class="wrap">
       <p class="crumb"><a class="link" href={href(lang, 'cases/')}>{d.index.title}</a><span aria-hidden="true"> / </span><span>{region[c.region]}</span></p>
       <h1 class="display name">{c.title[lang]}</h1>
-      <p class="facts">{region[c.region]}<span aria-hidden="true"> · </span>{fill(lang, d.index.minutes, { n: c.minutes })}<span aria-hidden="true"> · </span>{fill(lang, d.index.steps, { n })}</p>
+      <p class="facts">{region[c.region]}<span aria-hidden="true">{sep(lang)}</span>{fill(lang, d.index.minutes, { n: c.minutes })}<span aria-hidden="true">{sep(lang)}</span>{fill(lang, d.index.steps, { n })}</p>
       <div class="intro">
         <div class="presentation">
           <h2 class="eyebrow">{d.player.patient}</h2>
@@ -82,7 +82,7 @@ const words = {
         <p class="resumed" data-resumed hidden>{d.player.resumed}</p>
         {c.steps.map((s, k) => (
           <article class="step" data-step={k} data-kind={s.kind} hidden>
-            <p class="eyebrow">{fill(lang, d.player.step, { k: k + 1, n })}{s.kind !== 'read' && <span> · {d.player.kind[s.kind]}</span>}</p>
+            <p class="eyebrow">{fill(lang, d.player.step, { k: k + 1, n })}{s.kind !== 'read' && <span>{sep(lang)}{d.player.kind[s.kind]}</span>}</p>
             <h2 class="display q" tabindex="-1" data-heading>{heading(s)}</h2>
             {s.kind === 'read' ? (
               <p class="body">{s.body[lang]}</p>

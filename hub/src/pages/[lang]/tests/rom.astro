@@ -2,7 +2,7 @@
 /** Normal range of motion by joint, men and women apart, with a check for a measured value. */
 import Base from '../../../layouts/Base.astro';
 import { LANG_CODES, type Lang } from '../../../i18n/langs';
-import { href, locale } from '../../../i18n';
+import { href, locale, sep } from '../../../i18n';
 import { tests as dict } from '../../../i18n/dict/tests';
 import { formats, romRows, sourceHref, type RomRow } from '../../../clinic/catalog';
 
@@ -51,7 +51,7 @@ const sources = (rs: RomRow[]) => {
     </div>
   </section>
 
-  <section class="paper body" data-ground="quiet" data-rom data-locale={locale(lang)} data-words={JSON.stringify({ within: d.rom.within, below: d.rom.below, above: d.rom.above, ofMean: d.rom.ofMean })}>
+  <section class="paper body" data-ground="quiet" data-rom data-locale={locale(lang)} data-sep={sep(lang)} data-words={JSON.stringify({ within: d.rom.within, below: d.rom.below, above: d.rom.above, ofMean: d.rom.ofMean })}>
     <div class="wrap">
       <div class="bar" role="group" aria-label={d.rom.compare}>
         <span class="eyebrow">{d.rom.compare}</span>
@@ -152,7 +152,7 @@ const sources = (rs: RomRow[]) => {
         const z = (v - norm.m) / norm.sd;
         const zs = n1.format(Math.abs(Math.round(z * 10) / 10));
         const text = Math.abs(z) <= 1 ? words.within : (z < 0 ? words.below : words.above).replace('{n}', zs);
-        out.textContent = ofMean ? `${text} · ${ofMean}` : text;
+        out.textContent = ofMean ? `${text}${root.dataset.sep ?? ' · '}${ofMean}` : text;
         out.dataset.tone = Math.abs(z) <= 1 ? 'ok' : Math.abs(z) <= 2 ? 'mid' : 'far';
       } else {
         out.textContent = ofMean;

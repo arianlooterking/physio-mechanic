@@ -2,7 +2,7 @@
 /** An outcome-scale scorer: type the answers from the paper form, read the score as you go. */
 import Base from '../../../../layouts/Base.astro';
 import { LANG_CODES, type Lang } from '../../../../i18n/langs';
-import { fill, href, locale } from '../../../../i18n';
+import { fill, href, locale, sep } from '../../../../i18n';
 import { tests as dict } from '../../../../i18n/dict/tests';
 import { SCALES, formats, sourceHref } from '../../../../clinic/catalog';
 import type { OutcomeScale } from '../../../../clinic/types';
@@ -34,7 +34,7 @@ const bands = (s.bands ?? []).map((b) => ({ upTo: b.upTo, label: b.label[lang] }
         <div class="title-words">
           <h1 class="display h2">{s.name[lang]}</h1>
           <p class="lede">{s.about[lang]}</p>
-          <p class="facts">{fill(lang, d.scales.items, { n: s.items, min: s.itemMin, max: s.itemMax })}<span aria-hidden="true"> · </span>{s.better === 'higher' ? d.scales.higher : d.scales.lower}</p>
+          <p class="facts">{fill(lang, d.scales.items, { n: s.items, min: s.itemMin, max: s.itemMax })}<span aria-hidden="true">{sep(lang)}</span>{s.better === 'higher' ? d.scales.higher : d.scales.lower}</p>
         </div>
       </div>
     </div>

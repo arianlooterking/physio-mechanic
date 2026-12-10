@@ -71,7 +71,7 @@ export const cases = defineDict({
       notStarted: 'شروع نشده',
       at: 'گام {k} از {n}',
       finished: 'تمام شده',
-      best: 'بهترین انتخاب در {best} تصمیم از {total}',
+      best: 'در {best} تصمیم از {total} تصمیم، بهترین انتخاب',
       note: 'برای مطالعه. هر مورد تمرینی در استدلال است، نه توصیه‌ای دربارهٔ یک بیمار واقعی.',
     },
     player: {

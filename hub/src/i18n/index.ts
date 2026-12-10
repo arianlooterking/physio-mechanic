@@ -36,6 +36,14 @@ export function date(lang: Lang, iso: string): string {
 }
 
 /** List of language names, written in the reader's language. */
+/**
+ * The separator between short facts on one line ("Knee · 15 minutes · 13 steps"). Persian gets its comma:
+ * a middle dot beside Persian digits reads as a zero (۰).
+ */
+export function sep(lang: Lang): string {
+  return lang === 'fa' ? '، ' : ' · ';
+}
+
 export function langList(lang: Lang, codes: readonly Lang[]): string {
   const names = new Intl.DisplayNames([lang], { type: 'language' });
   return new Intl.ListFormat(lang, { type: 'conjunction' }).format(codes.map((c) => names.of(c) ?? c));

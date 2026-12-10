@@ -2,7 +2,7 @@
 /** A clinical decision rule, one question at a time, with the whole rule written out below. */
 import Base from '../../../../layouts/Base.astro';
 import { LANG_CODES, type Lang } from '../../../../i18n/langs';
-import { fill, href } from '../../../../i18n';
+import { fill, href, sep } from '../../../../i18n';
 import { tests as dict } from '../../../../i18n/dict/tests';
 import { RULES, formats, sourceHref } from '../../../../clinic/catalog';
 import { ratios } from '../../../../clinic/probability';
@@ -91,7 +91,7 @@ const pct = (p: number) => `${p * 100}%`;
                 <div>
                   <p class="tq">{n.q[lang]}</p>
                   {n.help && <p class="th">{n.help[lang]}</p>}
-                  <p class="tb"><span class="y">{d.rules.yes}</span> → {target(n.yes)}<span class="sep" aria-hidden="true"> · </span><span class="nn">{d.rules.no}</span> → {target(n.no)}</p>
+                  <p class="tb"><span class="y">{d.rules.yes}</span> → {target(n.yes)}<span class="sep" aria-hidden="true">{sep(lang)}</span><span class="nn">{d.rules.no}</span> → {target(n.no)}</p>
                 </div>
               </li>
             );
@@ -131,7 +131,7 @@ const pct = (p: number) => `${p * 100}%`;
                     <p class="lrline num">{d.test.lrNeg} {f.lr(lr.neg)}{lr.negComputed && '*'}</p>
                     {lr.negComputed && <p class="fine">* {d.test.computed}</p>}
                   </>}
-              <p class="fine">{d.test.kind[a.kind]}{a.studies ? ` · ${fill(lang, d.test.studies, { n: a.studies })}` : ''}{a.participants ? ` · ${fill(lang, d.test.participants, { n: a.participants })}` : ''} · {d.test.reference}: <span dir="ltr">{a.reference}</span></p>
+              <p class="fine">{d.test.kind[a.kind]}{a.studies ? `${sep(lang)}${fill(lang, d.test.studies, { n: a.studies })}` : ''}{a.participants ? `${sep(lang)}${fill(lang, d.test.participants, { n: a.participants })}` : ''}{sep(lang)}{d.test.reference}: <span dir="ltr">{a.reference}</span></p>
               <p class="fine"><span dir="ltr">{sourceHref(a.source) ? <a class="link" href={sourceHref(a.source)} target="_blank" rel="noopener">{a.source.cite}</a> : a.source.cite}</span></p>
             </div>
           );

@@ -3,7 +3,7 @@
 import Base from '../../../layouts/Base.astro';
 import Arrow from '../../../components/Arrow.astro';
 import { LANG_CODES, type Lang } from '../../../i18n/langs';
-import { fill, href, locale } from '../../../i18n';
+import { fill, href, locale, sep } from '../../../i18n';
 import { tests as dict } from '../../../i18n/dict/tests';
 import { TESTS, formats, sourceHref } from '../../../clinic/catalog';
 import { nomogramSvg, NOMO } from '../../../clinic/nomogram';
@@ -94,7 +94,7 @@ const pct = (p: number) => `${p * 100}%`;
                 <div><dt>{d.test.lrNeg}</dt><dd class="num">{f.lr(r.neg)}{r.negComputed && <sup>*</sup>}</dd></div>
               </dl>
               {(r.posComputed || r.negComputed) && <p class="fine"><sup>*</sup> {d.test.computed}</p>}
-              <p class="fine meta">{meta.join(' · ')}<br />{d.test.reference}: <span dir="ltr">{a.reference}</span></p>
+              <p class="fine meta">{meta.join(sep(lang))}<br />{d.test.reference}: <span dir="ltr">{a.reference}</span></p>
               <p class="fine src"><span class="label">{d.test.source}</span> <span dir="ltr">{href2 ? <a class="link" href={href2} target="_blank" rel="noopener">{a.source.cite}</a> : a.source.cite}</span></p>
             </div>
           );

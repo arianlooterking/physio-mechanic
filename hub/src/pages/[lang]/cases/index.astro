@@ -3,7 +3,7 @@
 import Base from '../../../layouts/Base.astro';
 import Arrow from '../../../components/Arrow.astro';
 import { LANG_CODES, type Lang } from '../../../i18n/langs';
-import { fill, href } from '../../../i18n';
+import { fill, href, sep } from '../../../i18n';
 import { cases as dict } from '../../../i18n/dict/cases';
 import { tests } from '../../../i18n/dict/tests';
 import { CASE_STUDIES } from '../../../clinic/data/cases';
@@ -37,7 +37,7 @@ const words = { notStarted: d.index.notStarted, at: d.index.at, finished: d.inde
               <span class="n num" aria-hidden="true">{f.whole(i + 1)}</span>
               <span class="who">
                 <span class="name display">{c.title[lang]}</span>
-                <span class="meta">{region[c.region]}<span aria-hidden="true"> · </span>{fill(lang, d.index.minutes, { n: c.minutes })}<span aria-hidden="true"> · </span>{fill(lang, d.index.steps, { n: c.steps.length })}</span>
+                <span class="meta">{region[c.region]}<span aria-hidden="true">{sep(lang)}</span>{fill(lang, d.index.minutes, { n: c.minutes })}<span aria-hidden="true">{sep(lang)}</span>{fill(lang, d.index.steps, { n: c.steps.length })}</span>
               </span>
               <span class="what">{c.summary[lang]}</span>
               <span class="state">
@@ -58,7 +58,7 @@ const words = { notStarted: d.index.notStarted, at: d.index.at, finished: d.inde
 </Base>
 
 <script>
-  import { fill } from '../../../i18n';
+  import { fill, sep } from '../../../i18n';
   import type { Lang } from '../../../i18n/langs';
   import { parse, stepGrade, storageKey, summarize, type CaseShape } from '../../../clinic/case-player';
 
@@ -85,7 +85,7 @@ const words = { notStarted: d.index.notStarted, at: d.index.at, finished: d.inde
       }
       where.textContent =
         sum.status === 'done'
-          ? `${w.finished} · ${fill(lang, w.best, { best: sum.best, total: sum.decisions })}`
+          ? `${w.finished}${sep(lang)}${fill(lang, w.best, { best: sum.best, total: sum.decisions })}`
           : fill(lang, w.at, { k: Math.min(sum.step, sum.total), n: sum.total });
       // The same rail as on the case page, small: one tick per step, coloured by the grade earned.
       const mini = row.querySelector<HTMLElement>('[data-mini]')!;
