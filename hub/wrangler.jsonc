@@ -1,10 +1,35 @@
 {
-  // Static assets only: no Worker script, so no runtime to fail.
+  // The site is still fully static: Astro builds plain files into dist/ and Cloudflare serves them without
+  // running any code. Only /api/* starts the Worker (worker/index.ts): the private desk's API and its one
+  // Durable Object (worker/desk-object.ts), which keeps her requests, notes and saved programs.
   "name": "pourzebarjad",
+  "main": "./worker/index.ts",
   "compatibility_date": "2026-12-01",
   "assets": {
     "directory": "./dist",
+    "binding": "ASSETS",
     "not_found_handling": "404-page",
-    "html_handling": "force-trailing-slash"
+    "html_handling": "force-trailing-slash",
+    // Every other address goes straight to the files in dist/.
+    "run_worker_first": ["/api/*"]
+  },
+  "durable_objects": {
+    "bindings": [{ "name": "DESK", "class_name": "Desk" }]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Desk"] }],
+  "observability": { "enabled": true },
+  "vars": {
+    // Public, not a secret: the desk's Google sign-in client. The page's copy is src/desk/config.ts; a test keeps
+    // the two equal.
+    "GOOGLE_CLIENT_ID": "31449414483-dqpos4h44v70eprd8oo7l7j4cmiq4sig.apps.googleusercontent.com"
   }
+  // Secrets never go in this file (the repository is public). Set each once, from hub/, with
+  // `npx wrangler secret put NAME` (it asks for the value):
+  //   SESSION_SECRET  at least 32 random characters; signs the session cookie. Without it the desk answers 503.
+  //                   Changing it signs her out everywhere.
+  //   DESK_EMAILS     the Google addresses that may sign in, comma-separated (hers). Removing an address locks it
+  //                   out at once, cookies included.
+  //   AGENT_TOKEN     at least 32 random characters; Claude's bearer token for /api/agent/*. Without it that area
+  //                   answers 404.
+  // For `wrangler dev`, put the same three in hub/.dev.vars (gitignored), one NAME=value per line.
 }
