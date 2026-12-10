@@ -34,7 +34,7 @@ const lite = list.map((e) => ({ id: e.id, name: e.name[lang], dose: e.dose, perS
 const words = {
   count: d.program.count, countOne: d.program.countOne, field: d.program.field, notGiven: d.program.notGiven,
   less: d.program.less, more: d.program.more, side: d.program.side, up: d.program.up, down: d.program.down,
-  remove: d.program.remove, copied: d.program.copied, copyFailed: d.program.copyFailed, saved: d.program.saved,
+  remove: d.program.remove, copied: d.program.copied, copyFailed: d.program.copyFailed, saved: d.program.saved, savedDesk: d.program.savedDesk, deskFailed: d.program.deskFailed,
   save: d.program.save, clear: d.program.clear, clearSure: d.program.clearSure, add: d.library.add,
   added: d.library.added, sides: d.sides, dose: d.dose, savedList: d.saved,
 };
@@ -147,6 +147,7 @@ const handoutBase = Object.fromEntries(LANG_CODES.map((l) => [l, href(l, 'exerci
 </Base>
 
 <script>
+  import { api, deskHint } from '../../../desk/client';
   import { codeFromHash, decode, defaultItem, doseText, DOSE_FIELDS, emptyProgram, encode, move, step, type ExerciseLite, type Item, type Program, type Side } from '../../../clinic/program';
 
   type Lite = ExerciseLite & { name: string };
@@ -331,6 +332,11 @@ const handoutBase = Object.fromEntries(LANG_CODES.map((l) => [l, href(l, 'exerci
       store.set(SAVED, JSON.stringify(saved.slice(0, 50)));
       renderSaved();
       say(w.saved);
+      // Signed in to the private desk on this browser: keep a copy there too.
+      if (deskHint() && program.items.length) {
+        void api.saveProgram({ title: program.title, code, count: program.items.length, lang: program.lang })
+          .then((r) => say(r.ok ? w.savedDesk : w.deskFailed));
+      }
     });
     const clearB = $<HTMLButtonElement>('[data-clear]');
     let armed = 0;

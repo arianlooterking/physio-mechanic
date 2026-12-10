@@ -45,7 +45,8 @@ export const TOOLS: readonly Tool[] = [
   { id: 'lab', status: 'live', to: 'lab/', langs: ['fa', 'tr', 'en'], nav: true },
   { id: 'journal', status: 'live', to: 'journal/', langs: ['fa', 'tr', 'en'], nav: true },
   { id: 'biomana', status: 'live', to: 'https://biomana.don-aasd.workers.dev/', langs: ['fa'], nav: true },
-  { id: 'desk', status: 'planned', langs: ['fa', 'tr', 'en'] },
+  // Not in the navigation: only she signs in there. The header shows her a link once she has (Header.astro).
+  { id: 'desk', status: 'live', to: 'desk/', langs: ['fa', 'tr', 'en'] },
 ];
 
 export const isExternal = (to?: string) => !!to && /^https?:\/\//.test(to);

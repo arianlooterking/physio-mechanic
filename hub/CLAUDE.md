@@ -3,8 +3,9 @@
 Her own site and her working desk: a 3D anatomy **atlas**, **clinical tests** (special tests with their
 evidence and a live nomogram, decision rules, outcome scales, normal range of motion), **exercise programs**
 (an illustrated library, a builder and a patient handout in the patient's language), **case studies**, a
-**lab** of small biomechanics simulations, a **journal** for her notes and articles, and a door to
-**Biomana** (the course app at the repo root).
+**lab** of small biomechanics simulations, a **journal** for her notes and articles, a door to
+**Biomana** (the course app at the repo root), and her **private desk** (Google sign-in for her alone:
+requests to Claude, notes, saved exercise programs).
 Physiotherapists and students visit it; she uses it every day and says what should come next.
 Claude builds and maintains it.
 
@@ -22,9 +23,13 @@ Claude builds and maintains it.
   System*, 4th ed.; Arian's private copy of that book must never be copied into the repo or quoted at length.
 - **The anatomy data has licences** (BodyParts3D: CC BY 4.0; Z-Anatomy nerves: CC BY-SA 4.0). Keep
   `public/atlas/ATTRIBUTION.md` and the credits page true whenever the data or how it is prepared changes.
-- **Fully static.** Astro builds plain files into `dist/`, served by Cloudflare static assets. No request
-  leaves the site at runtime (CSP in `public/_headers`). A feature that needs a server (the private desk,
-  sign-in) becomes its own Worker, not part of this build.
+- **Static, except `/api/*`.** Astro builds plain files into `dist/`, served by Cloudflare static assets without
+  running code. Only `/api/*` runs the Worker (`worker/`, `run_worker_first` in `wrangler.jsonc`): the private
+  desk's API and its one SQLite Durable Object. No request leaves the site at runtime (CSP in
+  `public/_headers`), except the desk page, which loads Google's sign-in button and nothing else.
+- **The desk is hers.** Only the addresses in the Worker secret `DESK_EMAILS` sign in; never write her address
+  (or any secret) in this public repository. Her notes may be clinical: the page asks her not to write patients'
+  names; never copy desk content into the repo, a PR or a log.
 - **It has to look made, not generated.** Read `src/styles/global.css` and the landing page before
   designing anything. Tokens only, no new colours; full-bleed colour blocks (`.night`, `.paper`, `.saffron`);
   big type, hairlines, few boxes; logical properties so right-to-left just works; quiet motion that respects
@@ -40,6 +45,7 @@ Claude builds and maintains it.
 | Clinical tests | `src/pages/[lang]/tests/` (`[test]`, `rules/[rule]`, `scales/[scale]`, `rom`) | data with sources in `src/clinic/data/*.ts` (types `src/clinic/types.ts`), order and helpers `src/clinic/catalog.ts`, Bayes `probability.ts`, nomogram `nomogram.ts` + `nomogram-ui.ts`, scoring `scoring.ts`, `dict/tests.ts` |
 | Exercise programs | `src/pages/[lang]/exercises/` (library + builder, `handout`) | exercises `src/clinic/data/exercises.ts`, figures `src/clinic/figure/` (rig, props, one pose per exercise), program code and dose wording `src/clinic/program.ts`, `dict/exercises.ts` |
 | Case studies | `src/pages/[lang]/cases/` | cases `src/clinic/data/cases.ts`, player state `src/clinic/case-player.ts`, `dict/cases.ts` |
+| Private desk | `src/pages/[lang]/desk/` | page logic `src/desk/app.ts`, API calls `client.ts`, pure helpers `format.ts`, the contract with the Worker `types.ts`; Worker `worker/` (`api.ts` routes, `auth.ts` Google sign-in and cookies, `desk-data.ts` storage logic, `desk-object.ts` the Durable Object); `dict/desk.ts`; Claude's side `scripts/desk-inbox.mjs` |
 | Credits | `src/pages/[lang]/credits.astro` | `dict/credits.ts`, `public/atlas/ATTRIBUTION.md` |
 | Shared | `src/layouts/Base.astro`, `src/components/` | `dict/common.ts`, the list of tools on the desk in `src/site/site.ts` (`TOOLS`) |
 
@@ -87,6 +93,13 @@ in the PZB1 format (`src/atlas/codec.ts`). Two sets: `figure` (landing page, abo
 (explorer, about 2.4 MB). If the selection or the processing changes, update ATTRIBUTION.md and the note
 "How the atlas was made".
 
+**Answer her requests.** On the computer that deploys (the token lives there in `hub/.agent-token`,
+gitignored): `node scripts/desk-inbox.mjs` lists the open requests, oldest first, with the page or note each is
+about. Mark one `seen` or `working` when you start, do the work on the branch, deploy, then answer with what
+you did and a link: `node scripts/desk-inbox.mjs --answer <id> --status done --text "…"`. Use `question`
+when you need her answer, and write in the language she wrote in. Her replies arrive on the same request.
+The page polls every minute, so an answer shows up while she has the desk open.
+
 ## Check before every push
 `npm run verify` = `astro check` + `astro build` + `vitest run`. The tests cover: every dictionary (same keys
 and placeholders in three languages, no Arabic letters in Persian), every built page (lang, dir, every
@@ -99,8 +112,15 @@ the 3D (SwiftShader).
 plain files.
 
 ## Deploy
-Cloudflare static assets, Worker name `pourzebarjad` (address `https://pourzebarjad.don-aasd.workers.dev`):
-`npm run deploy` (verify, then `wrangler deploy`), run on Arian's computer where wrangler is signed in.
+Cloudflare static assets plus a small Worker for `/api/*`, Worker name `pourzebarjad` (address
+`https://pourzebarjad.don-aasd.workers.dev`): `npm run deploy` (verify, then `wrangler deploy`), run on Arian's
+computer where wrangler is signed in. The desk needs three Worker secrets, set once with
+`npx wrangler secret put NAME`: `SESSION_SECRET` and `AGENT_TOKEN` (random, 32+ characters) and `DESK_EMAILS`
+(her Gmail). Without them the desk answers "not switched on yet" and the rest of the site is unaffected.
+Her data lives in the Durable Object `Desk` (SQLite, with Cloudflare's 30-day point-in-time recovery).
+Google sign-in uses the "Fahmana web" OAuth client (Google Cloud project `fahmana`), shared with Fahmana and
+Biomana; the site's address is one of its Authorized JavaScript origins. A new domain must be added there too.
+Locally: `npx wrangler dev` after `npx astro build`, with the three secrets in `hub/.dev.vars`.
 Arian asked for the public link on 2026-12-08. Until Dr. Pourzebarjad has read the site, `public/_headers`
 sends `X-Robots-Tag: noindex` so that search engines leave it alone; remove that line when she approves.
 No domain of its own yet.
@@ -108,5 +128,5 @@ No domain of its own yet.
 ## Open questions for Arian and Dr. Pourzebarjad
 - The Persian spelling of her name on the site (now «لیلا پورزبرجد») and how she wants to be titled.
 - Her own words for the site: role, a short biography, photo, contact, links. Until then the site says nothing.
-- Domain. Whether the private desk (sign-in for her alone: drafts, notes, the day's requests) should be built next.
+- Domain (then add it to the Google client's origins).
 - Review of the Persian and Turkish anatomical names, and a native read of the Turkish copy.

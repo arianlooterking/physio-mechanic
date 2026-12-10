@@ -83,7 +83,9 @@ export type ErrorCode =
   | 'not-found'
   | 'conflict'
   | 'full'
-  | 'forbidden';
+  | 'forbidden'
+  /** The server failed in a way it did not expect (for example while a new version is being deployed): try again. */
+  | 'unavailable';
 
 export const LIMITS = {
   /** One message of a request, in characters. */

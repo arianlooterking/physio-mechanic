@@ -14,6 +14,7 @@
  *   409 full             the desk keeps no more of that (LIMITS)
  *   413 bad-request      a body over MAX_BODY bytes
  *   503 not-configured   SESSION_SECRET (or, at sign-in, GOOGLE_CLIENT_ID) is not set
+ *   503 unavailable      anything that threw (worker/index.ts): the page says so and keeps what she typed
  * Answers never repeat what was sent, and never carry a secret.
  */
 import type { ErrorCode, Note } from '../src/desk/types';
@@ -69,6 +70,7 @@ const STATUS: Record<ErrorCode, number> = {
   conflict: 409,
   full: 409,
   'not-configured': 503,
+  unavailable: 503,
 };
 
 function json(body: unknown, status = 200, cookies: readonly string[] = [], extra: Record<string, string> = {}): Response {

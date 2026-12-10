@@ -1,0 +1,346 @@
+---
+/**
+ * The private desk: Dr. Pourzebarjad signs in with Google and finds the day's line, a composer for requests,
+ * and three drawers (requests, notes, saved exercise programs). The page is static; everything personal comes
+ * from /api/desk/* (hub/worker/) after sign-in. Logic in src/desk/app.ts, words in dict/desk.ts.
+ */
+import Base from '../../../layouts/Base.astro';
+import { LANG_CODES, type Lang } from '../../../i18n/langs';
+import { fill, href } from '../../../i18n';
+import { desk as dict } from '../../../i18n/dict/desk';
+import { fullName } from '../../../site/site';
+import { LIMITS } from '../../../desk/types';
+
+export function getStaticPaths() {
+  return LANG_CODES.map((lang) => ({ params: { lang } }));
+}
+const lang = Astro.params.lang as Lang;
+const d = dict[lang];
+const names = new Intl.DisplayNames([lang], { type: 'language' });
+const langNames = Object.fromEntries(LANG_CODES.map((l) => [l, names.of(l) ?? l]));
+const handout = Object.fromEntries(LANG_CODES.map((l) => [l, href(l, 'exercises/handout/')]));
+---
+<Base lang={lang} path="desk/" title={d.meta.title} description={d.meta.description} tone="night">
+  <div class="desk" data-desk data-lang={lang} data-words={JSON.stringify(d)} data-handout={JSON.stringify(handout)}
+    data-builder={href(lang, 'exercises/')} data-lang-names={JSON.stringify(langNames)}>
+
+    <section class="night top" data-ground>
+      <div class="wrap">
+        <p class="opening" data-opening hidden aria-live="polite">{d.out.opening}</p>
+        <noscript><p class="opening">{d.errors.noScript}</p></noscript>
+
+        <div class="out" data-out hidden>
+          <p class="eyebrow">{d.out.kicker}</p>
+          <h1 class="display h1 out-title">{fill(lang, d.out.title, { name: fullName(lang) })}</h1>
+          <p class="lede">{d.out.lede}</p>
+          <div class="gsi" data-gsi></div>
+          <p class="out-msg" data-out-msg role="status" aria-live="polite"></p>
+          <p class="others">{d.out.others} <a class="link" href={href(lang)}>{d.out.home}</a></p>
+        </div>
+
+        <div class="in" data-in hidden>
+          <div class="who">
+            <span class="who-line" data-who></span>
+            <span class="who-actions">
+              <button type="button" class="ghost-btn" data-signout>{d.day.signOut}</button>
+              <button type="button" class="ghost-btn" data-signout-all>{d.day.signOutAll}</button>
+            </span>
+          </div>
+          <h1 class="display day" data-day></h1>
+          <p class="summary" data-summary aria-live="polite"></p>
+
+          <form class="compose" data-compose>
+            <label class="compose-label" for="compose-text">{d.compose.label}</label>
+            <div class="chips" data-compose-chips hidden></div>
+            <textarea id="compose-text" data-compose-text rows="4" maxlength={LIMITS.text + 200} placeholder={d.compose.placeholder} dir="auto"></textarea>
+            <div class="compose-foot">
+              <span class="hint">{d.compose.hint}</span>
+              <span class="compose-msg" data-compose-msg aria-live="polite"></span>
+              <button type="submit" class="send" data-compose-send>{d.compose.send}</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <section class="paper work" data-ground="quiet" data-work hidden>
+      <div class="tabs-bar">
+        <div class="wrap tabs" role="tablist" aria-label={d.meta.title}>
+          <button type="button" role="tab" id="tab-requests" aria-controls="pane-requests" aria-selected="true" data-tab="requests">{d.tabs.requests}<span class="count num" data-count="requests"></span></button>
+          <button type="button" role="tab" id="tab-notes" aria-controls="pane-notes" aria-selected="false" tabindex="-1" data-tab="notes">{d.tabs.notes}<span class="count num" data-count="notes"></span></button>
+          <button type="button" role="tab" id="tab-programs" aria-controls="pane-programs" aria-selected="false" tabindex="-1" data-tab="programs">{d.tabs.programs}<span class="count num" data-count="programs"></span></button>
+        </div>
+      </div>
+
+      <div class="wrap">
+        <!-- requests -->
+        <div class="pane split" role="tabpanel" id="pane-requests" aria-labelledby="tab-requests" data-pane="requests" data-req-split>
+          <div class="list-col">
+            <p class="empty" data-req-empty hidden>{d.requests.empty}</p>
+            <h2 class="group-h" data-req-open-h hidden>{d.requests.open}</h2>
+            <ul class="rows" role="list" data-req-open></ul>
+            <h2 class="group-h" data-req-closed-h hidden>{d.requests.closed}</h2>
+            <ul class="rows" role="list" data-req-closed></ul>
+          </div>
+          <article class="detail">
+            <p class="pick" data-req-pick>{d.requests.pick}</p>
+            <div data-req-view hidden>
+              <button type="button" class="back" data-req-back>{d.requests.back}</button>
+              <header class="d-head">
+                <div data-thread-status></div>
+                <h2 class="d-title" data-thread-title tabindex="-1" dir="auto"></h2>
+                <p class="d-links" data-thread-links hidden></p>
+              </header>
+              <ol class="thread" role="list" data-thread></ol>
+              <form class="reply" data-reply>
+                <label class="visually-hidden" for="reply-text">{d.requests.replyLabel}</label>
+                <textarea id="reply-text" data-reply-text rows="3" placeholder={d.requests.replyPlaceholder} dir="auto"></textarea>
+                <div class="reply-foot">
+                  <button type="button" class="ghost-btn quiet" data-withdraw>{d.requests.withdraw}</button>
+                  <span class="reply-msg" data-reply-msg aria-live="polite"></span>
+                  <button type="submit" class="send ink" data-reply-send>{d.compose.send}</button>
+                </div>
+              </form>
+            </div>
+          </article>
+        </div>
+
+        <!-- notes -->
+        <div class="pane split" role="tabpanel" id="pane-notes" aria-labelledby="tab-notes" data-pane="notes" data-note-split hidden>
+          <div class="list-col">
+            <div class="notes-tools">
+              <input type="search" data-note-q placeholder={d.notes.search} aria-label={d.notes.search} autocomplete="off" />
+              <button type="button" class="send ink small" data-note-new>{d.notes.new}</button>
+            </div>
+            <p class="empty" data-note-empty hidden>{d.notes.empty}</p>
+            <p class="empty" data-note-none hidden>{d.notes.none}</p>
+            <ul class="rows" role="list" data-note-list></ul>
+          </div>
+          <article class="detail">
+            <p class="pick" data-note-pick>{d.notes.pick}</p>
+            <div class="editor" data-note-view hidden>
+              <button type="button" class="back" data-note-back>{d.notes.back}</button>
+              <div class="conflict" data-conflict hidden role="alert">
+                <p>{d.notes.conflict}</p>
+                <button type="button" class="ghost-btn" data-use-theirs>{d.notes.useTheirs}</button>
+                <button type="button" class="ghost-btn" data-keep-mine>{d.notes.keepMine}</button>
+              </div>
+              <input class="note-title" type="text" data-note-title maxlength={LIMITS.title} placeholder={d.notes.titlePlaceholder} aria-label={d.notes.titlePlaceholder} dir="auto" />
+              <div class="note-tools">
+                <span class="note-state" data-note-state aria-live="polite"></span>
+                <button type="button" class="ghost-btn" data-note-pin aria-pressed="false">{d.notes.pin}</button>
+                <button type="button" class="ghost-btn" data-note-ask>{d.notes.ask}</button>
+                <button type="button" class="ghost-btn quiet" data-note-delete>{d.notes.delete}</button>
+              </div>
+              <textarea class="note-body" data-note-body placeholder={d.notes.bodyPlaceholder} aria-label={d.notes.bodyPlaceholder} dir="auto"></textarea>
+              <p class="privacy">{d.notes.privacy}</p>
+            </div>
+          </article>
+        </div>
+
+        <!-- programs -->
+        <div class="pane" role="tabpanel" id="pane-programs" aria-labelledby="tab-programs" data-pane="programs" hidden>
+          <ul class="progs" role="list" data-prog-list></ul>
+          <div class="empty prog-empty" data-prog-empty hidden>
+            <p>{d.programs.empty}</p>
+            <a class="link" href={href(lang, 'exercises/')}>{d.programs.toBuilder}</a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    import { startDesk } from '../../../desk/app';
+    const root = document.querySelector<HTMLElement>('[data-desk]');
+    if (root) startDesk(root);
+  </script>
+</Base>
+
+<style>
+  /* ------------------------------------------------------------ the day, on night */
+  .top { padding-block: calc(var(--bar) + clamp(2.2rem, 6vw, 4.5rem)) clamp(2.6rem, 6vw, 4.5rem); min-height: 62vh; }
+  .opening { color: var(--muted); padding-block: 4rem; }
+  .opening :global(.retry) { margin-inline-start: 0.6rem; }
+
+  .out { max-width: 46rem; display: grid; gap: 1.4rem; padding-block: clamp(1rem, 4vw, 3rem); }
+  .out-title { font-size: clamp(2.4rem, 6vw, 4.6rem); }
+  .gsi { min-height: 44px; }
+  .out-msg { min-height: 1.6em; color: var(--saffron); }
+  .others { color: var(--muted); font-size: 0.95rem; }
+
+  .who { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.6rem 1.2rem; color: var(--muted); font-size: 0.92rem; }
+  .who-line { overflow-wrap: anywhere; }
+  .who-actions { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+  .day { font-size: clamp(2.7rem, 8.2vw, 6.4rem); margin-top: clamp(1.6rem, 4vw, 2.8rem); }
+  .summary { margin-top: 1rem; font-size: clamp(1.1rem, 1.7vw, 1.4rem); color: var(--muted); max-width: 52rem; text-wrap: pretty; }
+  .summary :global(.part) {
+    border: 0; padding: 0 0 0.12em; background: linear-gradient(currentColor, currentColor) 0 100% / 100% 1px no-repeat;
+    color: var(--ivory); font: inherit; cursor: pointer;
+  }
+  .summary :global(.part.unread), .summary :global(.part.question) { color: var(--saffron); }
+  .summary :global(.part:hover) { background-size: 0 1px; }
+
+  .compose { margin-top: clamp(2rem, 5vw, 3.2rem); max-width: 54rem; display: grid; gap: 0.7rem; }
+  .compose-label { font-weight: 600; font-size: 1.02rem; }
+  .compose textarea {
+    width: 100%; min-height: 8.5rem; padding: 1rem 1.15rem; border-radius: 10px; resize: vertical;
+    border: 1px solid var(--line); background: color-mix(in srgb, var(--ivory) 7%, transparent); color: var(--ivory);
+    font-size: 1.12rem; line-height: 1.7;
+  }
+  :global(html[lang='fa']) .compose textarea { line-height: 2; }
+  .compose textarea::placeholder { color: color-mix(in srgb, var(--ivory) 45%, var(--night)); }
+  .compose textarea:focus-visible { outline: 2px solid var(--saffron); outline-offset: 1px; border-color: transparent; }
+  .chips { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+  .chips :global(.chip) {
+    display: inline-flex; align-items: center; gap: 0.35rem; max-width: 100%;
+    padding: 0.2rem 0.3rem 0.2rem 0.85rem; border: 1px solid var(--saffron); border-radius: 999px; color: var(--saffron); font-size: 0.9rem;
+  }
+  :global([dir='rtl']) .chips :global(.chip) { padding: 0.2rem 0.85rem 0.2rem 0.3rem; }
+  .chips :global(.chip a), .chips :global(.chip span) { color: inherit; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .chips :global(.chip-x) { width: 1.6rem; height: 1.6rem; border-radius: 999px; border: 0; background: transparent; color: inherit; cursor: pointer; font-size: 1.05rem; line-height: 1; }
+  .chips :global(.chip-x:hover) { background: color-mix(in srgb, var(--saffron) 20%, transparent); }
+  .compose-foot { display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; }
+  .hint { color: var(--muted); font-size: 0.85rem; }
+  .compose-msg { flex: 1; color: var(--muted); font-size: 0.92rem; min-width: 10rem; }
+  @media (hover: none) { .hint { display: none; } }
+
+  .send {
+    margin-inline-start: auto; padding: 0.7rem 1.6rem; border-radius: 999px; border: 1px solid var(--saffron);
+    background: var(--saffron); color: var(--ink); font-weight: 650; cursor: pointer; transition: background 0.2s var(--ease), color 0.2s var(--ease);
+  }
+  .send:hover:not([disabled]) { background: transparent; color: var(--saffron); }
+  .send[disabled] { opacity: 0.55; cursor: progress; }
+  .send.ink { border-color: var(--ink); background: var(--ink); color: var(--paper); }
+  .send.ink:hover:not([disabled]) { background: transparent; color: var(--ink); }
+  .send.small { padding: 0.5rem 1.1rem; font-size: 0.92rem; margin: 0; white-space: nowrap; }
+
+  .ghost-btn, .desk :global(.ghost-btn) {
+    display: inline-flex; align-items: center; padding: 0.4rem 0.9rem; border-radius: 999px; border: 1px solid var(--line);
+    background: transparent; color: var(--fg); font-size: 0.88rem; font-weight: 600; text-decoration: none; cursor: pointer; white-space: nowrap;
+    transition: border-color 0.2s var(--ease), color 0.2s var(--ease);
+  }
+  .desk :global(.ghost-btn:hover) { border-color: var(--fg); }
+  .desk :global(.ghost-btn.quiet) { color: var(--muted); }
+  .desk :global(.ghost-btn.armed) { border-color: var(--madder); color: var(--madder); }
+  .night .desk :global(.ghost-btn.armed), .top :global(.ghost-btn.armed) { border-color: var(--saffron); color: var(--saffron); }
+  .desk :global(.retry) { padding: 0.4rem 0.9rem; border-radius: 999px; border: 1px solid var(--line); background: transparent; color: var(--fg); cursor: pointer; }
+
+  /* ------------------------------------------------------------ the drawers, on paper */
+  .work { padding-bottom: clamp(4rem, 9vw, 7rem); min-height: 70vh; }
+  .tabs-bar {
+    position: sticky; top: var(--stick); z-index: 6; transition: top 0.45s var(--ease);
+    background: color-mix(in srgb, var(--paper) 96%, transparent); border-bottom: 1px solid var(--line);
+  }
+  @supports (backdrop-filter: blur(1px)) { .tabs-bar { background: color-mix(in srgb, var(--paper) 86%, transparent); backdrop-filter: blur(14px); } }
+  .tabs { display: flex; gap: clamp(1.2rem, 4vw, 2.6rem); overflow-x: auto; scrollbar-width: none; }
+  .tabs button {
+    position: relative; display: inline-flex; align-items: baseline; gap: 0.45rem; padding: 1rem 0 0.95rem; border: 0; background: none;
+    color: var(--muted); font-size: 1.05rem; font-weight: 600; cursor: pointer; white-space: nowrap;
+  }
+  .tabs button[aria-selected='true'] { color: var(--fg); }
+  .tabs button[aria-selected='true']::after { content: ''; position: absolute; inset: auto 0 -1px; height: 2px; background: var(--lapis); }
+  .tabs button:focus-visible { outline-offset: -2px; }
+  .count { font-size: 0.82rem; color: var(--muted); font-weight: 500; }
+  .count:global(.alert) { color: var(--paper); background: var(--madder); border-radius: 999px; padding: 0 0.5rem; }
+
+  .pane { padding-top: clamp(1.6rem, 3vw, 2.4rem); }
+  .split { display: grid; grid-template-columns: minmax(17rem, 23rem) minmax(0, 1fr); gap: clamp(1.5rem, 4vw, 3.6rem); align-items: start; }
+  .empty, .pick { color: var(--muted); padding-block: 1rem; max-width: 34rem; }
+  .group-h { font-size: 0.76rem; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); margin: 1.4rem 0 0.3rem; }
+  :global(html[lang='fa']) .group-h { font-size: 0.88rem; letter-spacing: 0; }
+  .group-h:first-of-type { margin-top: 0; }
+  .rows { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
+  .rows :global(.row) {
+    display: grid; gap: 0.3rem; width: 100%; padding: 0.85rem 0.9rem; text-align: start; border: 0; border-bottom: 1px solid var(--line);
+    background: transparent; cursor: pointer; border-inline-start: 2px solid transparent; transition: background 0.2s var(--ease);
+  }
+  .rows :global(.row:hover) { background: color-mix(in srgb, var(--paper-2) 70%, transparent); }
+  .rows :global(.row[aria-current='true']) { background: color-mix(in srgb, var(--lapis) 7%, var(--paper)); border-inline-start-color: var(--lapis); }
+  .rows :global(.row:focus-visible) { outline-offset: -2px; }
+  .rows :global(.row-title) { display: flex; align-items: baseline; gap: 0.5rem; font-weight: 600; line-height: 1.45; overflow-wrap: anywhere; }
+  .rows :global(.row.unread .row-title) { color: var(--ink); }
+  .rows :global(.dot) { flex: none; width: 0.55rem; height: 0.55rem; border-radius: 50%; background: var(--madder); translate: 0 -0.1em; }
+  .rows :global(.pin) { color: var(--lapis); font-size: 0.75rem; }
+  .rows :global(.row-excerpt) { color: var(--muted); font-size: 0.9rem; line-height: 1.5; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .rows :global(.row-meta) { display: flex; align-items: center; gap: 0.6rem; font-size: 0.82rem; color: var(--muted); }
+
+  .desk :global(.status) { display: inline-block; padding: 0.05rem 0.55rem; border-radius: 999px; border: 1px solid currentColor; font-size: 0.76rem; font-weight: 600; line-height: 1.6; white-space: nowrap; }
+  .desk :global(.s-sent), .desk :global(.s-seen) { color: var(--muted); }
+  .desk :global(.s-working) { color: var(--lapis); }
+  .desk :global(.s-question) { color: var(--paper); background: var(--madder); border-color: var(--madder); }
+  .desk :global(.s-done) { color: var(--peridot-ink); }
+  .desk :global(.s-withdrawn) { color: var(--muted); text-decoration: line-through; }
+
+  .back { display: none; margin-bottom: 1rem; padding: 0.4rem 0; border: 0; background: none; color: var(--lapis); font-weight: 600; cursor: pointer; }
+  .back::before { content: '←'; margin-inline-end: 0.45rem; }
+  :global([dir='rtl']) .back::before { content: '→'; }
+
+  .d-head { display: grid; gap: 0.6rem; padding-bottom: 1.1rem; }
+  .d-title { font-size: clamp(1.35rem, 2.3vw, 1.85rem); font-weight: 550; line-height: 1.35; letter-spacing: -0.015em; text-wrap: balance; overflow-wrap: anywhere; }
+  :global(html[lang='fa']) .d-title { font-weight: 600; line-height: 1.7; letter-spacing: 0; }
+  .d-title:focus { outline: none; }
+  .d-links { display: flex; flex-wrap: wrap; gap: 0.4rem 1.4rem; font-size: 0.93rem; }
+  .d-links :global(.muted) { color: var(--muted); }
+
+  .thread { list-style: none; margin: 0; padding: 0; }
+  .thread :global(.msg) { padding-block: 1.05rem; border-top: 1px solid var(--line); }
+  .thread :global(.msg-head) { display: flex; gap: 0.7rem; align-items: baseline; font-size: 0.84rem; color: var(--muted); margin-bottom: 0.35rem; }
+  .thread :global(.who) { font-weight: 650; color: var(--fg); }
+  .thread :global(.msg-body) { white-space: pre-wrap; overflow-wrap: anywhere; max-width: 46rem; }
+  .thread :global(.msg-body a) { color: var(--lapis); }
+  .thread :global(.by-ai) { padding-inline-start: 1.1rem; border-inline-start: 2px solid var(--peridot-ink); }
+  .thread :global(.by-ai .who::before) { content: '◆'; color: var(--peridot-ink); font-size: 0.7em; margin-inline-end: 0.4rem; }
+  .thread :global(.fresh) { background: color-mix(in srgb, var(--peridot) 16%, transparent); }
+
+  .reply { margin-top: 1.2rem; display: grid; gap: 0.7rem; }
+  .reply textarea, .notes-tools input {
+    width: 100%; padding: 0.75rem 0.9rem; border: 1px solid var(--line); border-radius: 8px;
+    background: color-mix(in srgb, white 55%, var(--paper)); color: var(--ink); resize: vertical;
+  }
+  .reply textarea { min-height: 5.5rem; }
+  .reply-foot { display: flex; align-items: center; gap: 0.8rem; flex-wrap: wrap; }
+  .reply-msg { flex: 1; font-size: 0.9rem; color: var(--muted); min-width: 8rem; }
+
+  .notes-tools { display: flex; gap: 0.6rem; align-items: center; margin-bottom: 1rem; }
+  .notes-tools input { padding: 0.5rem 0.8rem; border-radius: 999px; }
+
+  .editor { display: grid; gap: 0.9rem; }
+  .conflict { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 0.8rem; padding: 0.8rem 1rem; border-radius: 8px; background: color-mix(in srgb, var(--madder) 10%, var(--paper)); color: var(--madder-deep); }
+  .conflict p { flex-basis: 100%; font-weight: 600; }
+  .note-title {
+    width: 100%; padding: 0.2rem 0 0.6rem; border: 0; border-bottom: 1px solid var(--line); background: transparent;
+    font-size: clamp(1.45rem, 2.4vw, 2rem); font-weight: 600; letter-spacing: -0.015em; color: var(--ink);
+  }
+  :global(html[lang='fa']) .note-title { letter-spacing: 0; }
+  .note-title:focus-visible { outline: none; border-bottom-color: var(--lapis); }
+  .note-tools { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
+  .note-state { flex: 1; min-width: 8rem; font-size: 0.86rem; color: var(--muted); }
+  .note-state[data-state='unsaved'] { color: var(--madder); }
+  .note-body {
+    width: 100%; min-height: 320px; padding-block: 0.4rem; padding-inline: 0.9rem 0; border: 0; border-inline-start: 2px solid transparent;
+    background: transparent; resize: none; overflow: hidden; transition: border-color 0.2s var(--ease);
+    color: var(--ink); font-size: 1.08rem; line-height: 1.8;
+  }
+  :global(html[lang='fa']) .note-body { line-height: 2.05; }
+  .note-body:focus-visible { outline: none; border-inline-start-color: var(--lapis); }
+  .privacy { font-size: 0.82rem; color: var(--muted); border-top: 1px solid var(--line); padding-top: 0.7rem; }
+
+  .progs { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); max-width: 60rem; }
+  .progs :global(.prog) { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.8rem 1.5rem; padding-block: 1rem; border-bottom: 1px solid var(--line); }
+  .progs :global(.prog-title) { font-weight: 600; font-size: 1.08rem; }
+  .progs :global(.prog-meta) { color: var(--muted); font-size: 0.88rem; }
+  .progs :global(.prog-actions) { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+  .prog-empty { display: grid; gap: 0.6rem; justify-items: start; }
+
+  /* ------------------------------------------------------------ one column on a phone: the list, or the open item */
+  @media (max-width: 899px) {
+    .top { min-height: 0; }
+    .split { grid-template-columns: minmax(0, 1fr); }
+    .split:global(.has-detail) .list-col { display: none; }
+    .split:not(:global(.has-detail)) .detail { display: none; }
+    .back { display: inline-flex; }
+    .who { font-size: 0.86rem; }
+    .compose textarea { min-height: 7rem; font-size: 1.05rem; }
+  }
+</style>
