@@ -1,0 +1,132 @@
+/*
+ * The elbow drawing (.ef) and its chart (.ec). Global, because the browser creates some
+ * of these elements itself. Colours come from the surface the drawing sits on.
+ */
+.ef, .ec {
+  --ef-skin: color-mix(in srgb, var(--fg) 6%, var(--bg));
+  --ef-skin-line: color-mix(in srgb, var(--fg) 62%, var(--bg));
+  --ef-bone: var(--ivory);
+  --ef-muscle: var(--madder);
+  --ef-muscle-deep: var(--madder-deep);
+  --ef-muscle-soft: color-mix(in srgb, var(--madder) 34%, var(--bg));
+  --ef-joint: var(--lapis);
+  --ef-load: var(--fg);
+  --ef-forearm: color-mix(in srgb, var(--fg) 58%, var(--bg));
+  --ef-dim: var(--peridot-ink);
+  --ef-halo: var(--bg);
+}
+.saffron .ef, .saffron .ec { --ef-muscle-soft: color-mix(in srgb, var(--madder) 30%, var(--ivory)); --ef-skin: color-mix(in srgb, var(--ivory) 55%, var(--saffron)); }
+
+.ef { display: block; width: 100%; height: auto; overflow: visible; user-select: none; -webkit-user-select: none; }
+.ef text { font-family: var(--font-body); fill: var(--fg); paint-order: stroke; stroke: var(--ef-halo); stroke-width: 6px; stroke-linejoin: round; }
+
+/* reference lines */
+.ef-ref line { stroke: color-mix(in srgb, var(--fg) 40%, transparent); stroke-width: 1; stroke-dasharray: 2 6; }
+
+/* skin, bone, muscle */
+.ef-skin-line { fill: none; stroke: var(--ef-skin-line); stroke-width: 3; stroke-linejoin: round; }
+.ef-skin-fill { fill: var(--ef-skin); stroke: none; }
+.ef-crease { fill: none; stroke: var(--ef-skin-line); stroke-width: 1.2; stroke-linecap: round; opacity: 0.7; }
+.ef-bone path, .ef-bone ellipse, .ef-bone circle { fill: var(--ef-bone); stroke: color-mix(in srgb, var(--fg) 45%, var(--bg)); stroke-width: 1.2; }
+.ef-belly { fill: var(--ef-muscle-soft); stroke: var(--ef-muscle); stroke-width: 1.6; stroke-linejoin: round; transition: d 0.12s linear; }
+.ef-fibre { fill: none; stroke: var(--ef-muscle); stroke-width: 1; opacity: 0.55; }
+.ef-attach { fill: var(--ef-muscle-deep); }
+.ef-pivot { fill: var(--bg); stroke: var(--fg); stroke-width: 2.5; }
+.ef-cg circle { fill: var(--bg); stroke: var(--ef-forearm); stroke-width: 1.6; }
+.ef-cg-fill { fill: var(--ef-forearm); }
+
+/* the weight */
+.ef-handle { fill: none; stroke: var(--ef-load); stroke-width: 9; stroke-linecap: round; }
+.ef-iron { fill: var(--ef-load); }
+.ef-ghost { fill: none; stroke: color-mix(in srgb, var(--fg) 45%, transparent); stroke-width: 1.5; stroke-dasharray: 4 5; }
+.ef text.ef-kg { fill: var(--bg); stroke: none; font-weight: 600; }
+
+/* angle */
+.ef-angle line, .ef-angle path { fill: none; stroke: var(--ef-forearm); stroke-width: 1.2; }
+.ef-angle line { stroke-dasharray: 2 5; }
+.ef-angle-text { font-size: 19px; font-weight: 600; fill: var(--muted) !important; }
+
+/* lever arms */
+.ef-dim-line { fill: none; stroke: var(--ef-dim); stroke-width: 2.2; stroke-linecap: round; }
+.ef-dim-thin { fill: none; stroke: var(--ef-dim); stroke-width: 1.1; }
+.ef-loa { stroke: var(--ef-muscle); stroke-width: 1.2; stroke-dasharray: 5 5; }
+
+/* forces */
+.ef-force line { stroke-width: 4.5; stroke-linecap: butt; }
+.ef-f-muscle line { stroke: var(--ef-muscle-deep); } .ef-f-muscle polygon { fill: var(--ef-muscle-deep); }
+.ef-f-joint line { stroke: var(--ef-joint); } .ef-f-joint polygon { fill: var(--ef-joint); }
+.ef-f-load line { stroke: var(--ef-load); } .ef-f-load polygon { fill: var(--ef-load); }
+.ef-f-forearm line { stroke: var(--ef-forearm); stroke-width: 3; } .ef-f-forearm polygon { fill: var(--ef-forearm); }
+
+/* letters and values */
+/* The drawing is scaled down on the page, so the letters take the sturdy small-size cut of the face. */
+.ef-sym { font-family: var(--font-plate) !important; font-style: italic; font-weight: 600; font-size: 32px; font-optical-sizing: none; font-variation-settings: 'opsz' 9; }
+.ef-val { font-size: 19px; font-weight: 600; font-variant-numeric: lining-nums; }
+.ef .ef-c-muscle { fill: var(--ef-muscle-deep); }
+.ef .ef-c-joint { fill: var(--ef-joint); }
+.ef .ef-c-load { fill: var(--ef-load); }
+.ef .ef-c-forearm { fill: var(--ef-forearm); }
+.ef .ef-sym-dim, .ef .ef-val-dim { fill: var(--ef-dim); }
+
+/* legend */
+.ef-legend line { stroke-width: 4.5; }
+.ef-lg-muscle { stroke: var(--ef-muscle-deep); fill: var(--ef-muscle-deep); }
+.ef-lg-joint { stroke: var(--ef-joint); fill: var(--ef-joint); }
+.ef-lg-load { stroke: var(--ef-load); fill: var(--ef-load); }
+.ef-lg-forearm { stroke: var(--ef-forearm); fill: var(--ef-forearm); }
+.ef-lg-sym { font-size: 26px; }
+.ef-lg-text { font-size: 18px; font-weight: 500; }
+.ef-scale { fill: none; stroke: var(--fg); stroke-width: 2; }
+.ef-scale-text { font-weight: 600; font-variant-numeric: lining-nums; }
+
+/* taking hold */
+.ef-grab { fill: transparent; stroke: none; cursor: grab; touch-action: none; pointer-events: all; }
+.ef-grab-hand { stroke: color-mix(in srgb, var(--fg) 34%, transparent); stroke-width: 1.4; stroke-dasharray: 3 7; transition: stroke 0.2s var(--ease); }
+.ef-grab-hand:hover, .is-dragging-hand .ef-grab-hand { stroke: var(--fg); }
+.ef-grab-bell:hover ~ .ef-grab-hand { stroke: color-mix(in srgb, var(--fg) 34%, transparent); }
+.is-dragging, .is-dragging .ef-grab { cursor: grabbing; }
+
+/* the compact drawing in the home page and the lab's front page */
+.ef.compact .ef-skin-line { stroke-width: 4.5; }
+.ef.compact .ef-force line { stroke-width: 7.5; }
+.ef.compact .ef-f-forearm line { stroke-width: 5; }
+.ef.compact .ef-dim-line { stroke-width: 3.5; }
+.ef.compact .ef-sym { font-size: 46px; }
+.ef.compact .ef-angle-text { font-size: 30px; }
+.ef.compact text { stroke-width: 9px; }
+.ef.compact .ef-belly { stroke-width: 2.4; }
+.ef.compact .ef-ref line, .ef.compact .ef-angle line, .ef.compact .ef-angle path, .ef.compact .ef-dim-thin { stroke-width: 2; }
+
+/* a narrow screen draws the plate small: larger letters, and the legend moves out under it */
+@media (max-width: 720px) {
+  .ef:not(.compact) .ef-sym { font-size: 50px; }
+  .ef:not(.compact) .ef-val { font-size: 30px; }
+  .ef:not(.compact) .ef-angle-text { font-size: 30px; }
+  .ef:not(.compact) .ef-legend { display: none; }
+  .ef:not(.compact) .ef-force line { stroke-width: 7; }
+  .ef:not(.compact) text { stroke-width: 9px; }
+}
+
+/* ---- chart ---- */
+.ec { display: block; width: 100%; height: auto; overflow: visible; }
+.ec text { font-family: var(--font-body); fill: var(--muted); }
+.ec-grid line { stroke: var(--line); stroke-width: 1; }
+.ec-grid line.ec-axis { stroke: var(--fg); stroke-width: 1.2; }
+.ec-tick { font-size: 17px; font-variant-numeric: lining-nums; }
+.ec-title { font-size: 17px; font-weight: 600; fill: var(--fg) !important; }
+.ec-area { fill: color-mix(in srgb, var(--madder) 10%, transparent); }
+.ec-muscle { fill: none; stroke: var(--ef-muscle-deep); stroke-width: 3.5; stroke-linejoin: round; }
+.ec-joint { fill: none; stroke: var(--ef-joint); stroke-width: 2.2; stroke-dasharray: 8 6; }
+.ec-end { font-size: 18px; font-weight: 600; }
+.ec .ec-c-muscle { fill: var(--ef-muscle-deep); }
+.ec .ec-c-joint { fill: var(--ef-joint); }
+.ec-extreme { fill: var(--bg); stroke: var(--ef-muscle-deep); stroke-width: 2; }
+.ec-note { font-size: 16px; font-variant-numeric: lining-nums; }
+.ec-now line { stroke: var(--fg); stroke-width: 1.2; }
+.ec-dot-muscle { fill: var(--ef-muscle-deep); stroke: var(--bg); stroke-width: 3; }
+.ec-dot-joint { fill: var(--ef-joint); stroke: var(--bg); stroke-width: 3; }
+.ec-now-text { font-size: 20px; font-weight: 700; fill: var(--fg) !important; font-variant-numeric: lining-nums; paint-order: stroke; stroke: var(--bg); stroke-width: 6px; }
+.ec.is-narrow .ec-tick, .ec.is-narrow .ec-note { font-size: 21px; }
+.ec.is-narrow .ec-title, .ec.is-narrow .ec-end { font-size: 22px; }
+.ec.is-narrow .ec-now-text { font-size: 25px; }
+.ec.is-narrow .ec-muscle { stroke-width: 4; }

@@ -1,0 +1,63 @@
+---
+import '@fontsource-variable/estedad/wght.css';
+import '@fontsource-variable/bodoni-moda/opsz-italic.css';
+import '../styles/global.css';
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+import { LANGS, langInfo, type Lang } from '../i18n/langs';
+import { common } from '../i18n/dict/common';
+
+interface Props {
+  lang: Lang;
+  /** Path after the language prefix: '' for home, 'atlas/' for the atlas. */
+  path?: string;
+  title?: string;
+  description?: string;
+  /** Colour of the page under the navigation bar at the top of the page. */
+  tone?: 'night' | 'paper';
+  /** Leave the footer out (the atlas fills the whole window). */
+  bare?: boolean;
+}
+const { lang, path = '', title, description, tone = 'paper', bare = false } = Astro.props;
+const d = common[lang];
+const info = langInfo(lang);
+const pageTitle = title ? `${title} · ${d.site.title}` : `${d.site.title} · ${d.site.tagline}`;
+const desc = description ?? d.site.description;
+---
+<!doctype html>
+<html lang={lang} dir={info.dir} class="no-js" data-root="/">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{pageTitle}</title>
+    <meta name="description" content={desc} />
+    <meta name="theme-color" content={tone === 'night' ? '#0f1a45' : '#f2f4f9'} />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    {LANGS.map((l) => <link rel="alternate" hreflang={l.hreflang} href={`/${l.code}/${path}`} />)}
+    <meta property="og:title" content={pageTitle} />
+    <meta property="og:description" content={desc} />
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content={lang} />
+    <script is:inline>document.documentElement.classList.remove('no-js');</script>
+    <slot name="head" />
+  </head>
+  <body class={tone}>
+    <a class="skip" href="#main">{d.nav.skip}</a>
+    <Header lang={lang} path={path} tone={tone} />
+    <main id="main">
+      <slot />
+    </main>
+    {!bare && <Footer lang={lang} path={path} />}
+    <script>
+      import '../site/ground';
+      // Reveal on first sight.
+      const items = document.querySelectorAll<HTMLElement>('.reveal');
+      if ('IntersectionObserver' in window) {
+        const io = new IntersectionObserver((entries) => {
+          for (const e of entries) if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); }
+        }, { rootMargin: '0px 0px -8% 0px', threshold: 0.08 });
+        items.forEach((el) => io.observe(el));
+      } else items.forEach((el) => el.classList.add('in'));
+    </script>
+  </body>
+</html>

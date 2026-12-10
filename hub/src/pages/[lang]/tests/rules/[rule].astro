@@ -1,0 +1,299 @@
+---
+/** A clinical decision rule, one question at a time, with the whole rule written out below. */
+import Base from '../../../../layouts/Base.astro';
+import { LANG_CODES, type Lang } from '../../../../i18n/langs';
+import { fill, href, sep } from '../../../../i18n';
+import { tests as dict } from '../../../../i18n/dict/tests';
+import { RULES, formats, sourceHref } from '../../../../clinic/catalog';
+import { ratios } from '../../../../clinic/probability';
+import type { DecisionRule, RuleNode } from '../../../../clinic/types';
+
+export function getStaticPaths() {
+  return LANG_CODES.flatMap((lang) => RULES.map((r) => ({ params: { lang, rule: r.id }, props: { r } })));
+}
+const lang = Astro.params.lang as Lang;
+const { r } = Astro.props as { r: DecisionRule };
+const d = dict[lang];
+const f = formats(lang);
+const byId = new Map(r.nodes.map((n) => [n.id, n]));
+// Questions numbered in the order a walk from the start meets them.
+const order: string[] = [];
+const visit = (id: string) => {
+  const n = byId.get(id);
+  if (!n || n.kind !== 'ask' || order.includes(id)) return;
+  order.push(id);
+  visit(n.yes);
+  visit(n.no);
+};
+visit(r.start);
+const numberOf = (id: string) => order.indexOf(id) + 1;
+const target = (id: string) => {
+  const n = byId.get(id)!;
+  return n.kind === 'ask' ? fill(lang, d.rules.step, { n: numberOf(id) }) : d.rules.verdict[n.verdict];
+};
+const walk = r.nodes.map((n) =>
+  n.kind === 'ask'
+    ? { id: n.id, kind: n.kind, q: n.q[lang], help: n.help?.[lang] ?? '', yes: n.yes, no: n.no }
+    : { id: n.id, kind: n.kind, verdict: n.verdict, title: d.rules.verdict[n.verdict], text: n.text[lang] },
+);
+const others = RULES.filter((o) => o.id !== r.id);
+const pct = (p: number) => `${p * 100}%`;
+---
+<Base lang={lang} path={`tests/rules/${r.id}/`} title={`${r.name[lang]} · ${d.index.title}`} description={r.appliesTo[lang]} tone="paper">
+  <section class="paper head">
+    <div class="wrap">
+      <p class="crumb"><a class="link" href={href(lang, 'tests/')}>{d.index.title}</a><span aria-hidden="true"> / </span><a class="link" href={href(lang, 'tests/#rules')}>{d.index.rules}</a></p>
+      <h1 class="display name">{r.name[lang]}</h1>
+      <dl class="who">
+        <div><dt class="eyebrow">{d.rules.appliesTo}</dt><dd>{r.appliesTo[lang]}</dd></div>
+        <div><dt class="eyebrow">{d.rules.notFor}</dt><dd>{r.notFor[lang]}</dd></div>
+      </dl>
+    </div>
+  </section>
+
+  <section class="night walker" data-walker data-start={r.start} data-nodes={JSON.stringify(walk)} data-step={d.rules.step} data-yes={d.rules.yes} data-no={d.rules.no} hidden>
+    <div class="wrap walk-grid">
+      <div class="stage" aria-live="polite">
+        <p class="eyebrow" data-k="label"></p>
+        <h2 class="display q" data-k="q" tabindex="-1"></h2>
+        <p class="help" data-k="help"></p>
+        <div class="answer" data-k="buttons">
+          <button type="button" class="yes" data-answer="yes">{d.rules.yes}</button>
+          <button type="button" class="no" data-answer="no">{d.rules.no}</button>
+        </div>
+        <div class="verdict" data-k="verdict" hidden>
+          <p class="v-title display" data-k="v-title"></p>
+          <p class="v-text" data-k="v-text"></p>
+          <p class="v-note">{d.rules.reminder}</p>
+        </div>
+      </div>
+      <aside class="trail">
+        <h3 class="eyebrow">{d.rules.answers}</h3>
+        <ol role="list" data-k="trail"></ol>
+        <div class="trail-buttons">
+          <button type="button" class="ghost" data-back>{d.rules.back}</button>
+          <button type="button" class="ghost" data-restart>{d.rules.restart}</button>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <section class="paper whole" data-ground="quiet">
+    <div class="wrap whole-grid">
+      <div>
+        <h2 class="display h3 sub">{d.rules.all}</h2>
+        <ol class="tree" role="list">
+          {order.map((id) => {
+            const n = byId.get(id) as Extract<RuleNode, { kind: 'ask' }>;
+            return (
+              <li>
+                <span class="qn num">{f.whole(numberOf(id))}</span>
+                <div>
+                  <p class="tq">{n.q[lang]}</p>
+                  {n.help && <p class="th">{n.help[lang]}</p>}
+                  <p class="tb"><span class="y">{d.rules.yes}</span> → {target(n.yes)}<span class="sep" aria-hidden="true">{sep(lang)}</span><span class="nn">{d.rules.no}</span> → {target(n.no)}</p>
+                </div>
+              </li>
+            );
+          })}
+        </ol>
+        <ul class="ends" role="list">
+          {r.nodes.filter((n) => n.kind === 'end').map((n) => n.kind === 'end' && (
+            <li class={`end ${n.verdict}`}><span class="eyebrow">{d.rules.verdict[n.verdict]}</span><p>{n.text[lang]}</p></li>
+          ))}
+        </ul>
+      </div>
+      <aside class="acc">
+        <h2 class="display h3 sub">{d.rules.accuracy}</h2>
+        {r.accuracy.map((a) => {
+          const lr = ratios(a);
+          return (
+            <div class="panel">
+              <p class="cond">{a.condition[lang]}</p>
+              <dl class="meters">
+                {([['sn', a.sn, a.snCI], ['sp', a.sp, a.spCI]] as const).map(([key, v, ci]) => (
+                  <div class="meter">
+                    <dt>{d.test[key]}</dt>
+                    <dd>
+                      <span class="value num">{f.pct1(v)}</span>
+                      <span class="bar" aria-hidden="true">
+                        {ci && <span class="ci" style={`--a:${pct(ci[0])};--b:${pct(ci[1])}`}></span>}
+                        <span class="pt" style={`--v:${pct(v)}`}></span>
+                      </span>
+                      {ci && <span class="ci-text num">{d.test.ci} {f.pct1(ci[0])}–{f.pct1(ci[1])}</span>}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+              {lr.neg < 0.005
+                ? <p class="fine">{d.test.zeroNeg}</p>
+                : <>
+                    <p class="lrline num">{d.test.lrNeg} {f.lr(lr.neg)}{lr.negComputed && '*'}</p>
+                    {lr.negComputed && <p class="fine">* {d.test.computed}</p>}
+                  </>}
+              <p class="fine">{d.test.kind[a.kind]}{a.studies ? `${sep(lang)}${fill(lang, d.test.studies, { n: a.studies })}` : ''}{a.participants ? `${sep(lang)}${fill(lang, d.test.participants, { n: a.participants })}` : ''}{sep(lang)}{d.test.reference}: <span dir="ltr">{a.reference}</span></p>
+              <p class="fine"><span dir="ltr">{sourceHref(a.source) ? <a class="link" href={sourceHref(a.source)} target="_blank" rel="noopener">{a.source.cite}</a> : a.source.cite}</span></p>
+            </div>
+          );
+        })}
+        <p class="fine rule-src"><span class="label">{d.test.source}</span> <span dir="ltr">{sourceHref(r.source) ? <a class="link" href={sourceHref(r.source)} target="_blank" rel="noopener">{r.source.cite}</a> : r.source.cite}</span></p>
+      </aside>
+    </div>
+  </section>
+
+  <nav class="paper others" aria-label={d.rules.others}>
+    <div class="wrap">
+      <h2 class="eyebrow">{d.rules.others}</h2>
+      <ul role="list">
+        {others.map((o) => <li><a class="link" href={href(lang, `tests/rules/${o.id}/`)}>{o.name[lang]}</a></li>)}
+      </ul>
+    </div>
+  </nav>
+</Base>
+
+<script>
+  type Ask = { id: string; kind: 'ask'; q: string; help: string; yes: string; no: string };
+  type End = { id: string; kind: 'end'; verdict: string; title: string; text: string };
+  const root = document.querySelector<HTMLElement>('[data-walker]');
+  if (root) {
+    root.hidden = false;
+    const nodes = new Map<string, Ask | End>((JSON.parse(root.dataset.nodes ?? '[]') as (Ask | End)[]).map((n) => [n.id, n]));
+    const k = (key: string) => root.querySelector<HTMLElement>(`[data-k="${key}"]`)!;
+    const fmt = new Intl.NumberFormat(document.documentElement.lang === 'fa' ? 'fa-IR' : document.documentElement.lang);
+    let path: { id: string; answer: 'yes' | 'no' }[] = [];
+    const current = () => {
+      let id = root.dataset.start!;
+      for (const step of path) {
+        const n = nodes.get(id) as Ask;
+        id = n[step.answer];
+      }
+      return nodes.get(id)!;
+    };
+    const render = (focus = false) => {
+      const n = current();
+      const isEnd = n.kind === 'end';
+      k('buttons').hidden = isEnd;
+      k('verdict').hidden = !isEnd;
+      k('help').hidden = isEnd;
+      k('q').hidden = isEnd;
+      k('label').textContent = isEnd ? '' : (root.dataset.step ?? '').replace('{n}', fmt.format(path.length + 1));
+      if (n.kind === 'ask') {
+        k('q').textContent = n.q;
+        k('help').textContent = n.help;
+      } else {
+        k('v-title').textContent = n.title;
+        k('v-text').textContent = n.text;
+        k('verdict').dataset.verdict = n.verdict;
+      }
+      const trail = k('trail');
+      trail.replaceChildren(...path.map((s) => {
+        const li = document.createElement('li');
+        const q = document.createElement('span');
+        q.textContent = (nodes.get(s.id) as Ask).q;
+        const a = document.createElement('strong');
+        a.textContent = s.answer === 'yes' ? root.dataset.yes! : root.dataset.no!;
+        a.className = s.answer;
+        li.append(q, a);
+        return li;
+      }));
+      root.querySelector<HTMLButtonElement>('[data-back]')!.disabled = path.length === 0;
+      if (focus) (isEnd ? k('v-title') : k('q')).focus?.();
+    };
+    root.querySelectorAll<HTMLButtonElement>('[data-answer]').forEach((b) =>
+      b.addEventListener('click', () => {
+        const n = current();
+        if (n.kind !== 'ask') return;
+        path.push({ id: n.id, answer: b.dataset.answer as 'yes' | 'no' });
+        render(true);
+      }),
+    );
+    root.querySelector('[data-back]')!.addEventListener('click', () => { path.pop(); render(true); });
+    root.querySelector('[data-restart]')!.addEventListener('click', () => { path = []; render(true); });
+    k('v-title').tabIndex = -1;
+    render();
+  }
+</script>
+
+<style>
+  .head { padding-block: calc(var(--bar) + clamp(2.5rem, 7vw, 5rem)) clamp(2.5rem, 6vw, 4rem); }
+  .head .wrap { display: grid; gap: 1.2rem; }
+  .crumb { font-size: 0.92rem; color: var(--muted); }
+  .crumb a { color: inherit; }
+  .name { font-size: clamp(2.8rem, 7vw, 6rem); line-height: 0.98; }
+  :global(html[lang='fa']) .name { line-height: 1.35; }
+  .who { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem clamp(2rem, 5vw, 4rem); margin: 1rem 0 0; padding-top: 1.4rem; border-top: 1px solid var(--fg); }
+  .who dd { margin: 0.4rem 0 0; text-wrap: pretty; }
+  .who div + div dd { color: var(--muted); }
+
+  .walker { padding-block: clamp(3.5rem, 8vw, 6rem); min-height: 28rem; }
+  .walk-grid { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 2.5rem clamp(2rem, 6vw, 6rem); align-items: start; }
+  .stage { display: grid; gap: 1.2rem; align-content: start; }
+  .q { font-size: clamp(1.9rem, 3.8vw, 3.2rem); line-height: 1.15; max-width: 38rem; }
+  :global(html[lang='fa']) .q { line-height: 1.6; }
+  .q:focus { outline: none; }
+  .help { color: var(--muted); max-width: 36rem; text-wrap: pretty; }
+  .answer { display: flex; gap: 0.8rem; margin-top: 0.8rem; }
+  .answer button { min-width: 8.5rem; padding: 0.95rem 1.6rem; border-radius: 999px; font-size: 1.1rem; font-weight: 600; cursor: pointer; transition: background 0.25s var(--ease), color 0.25s var(--ease), border-color 0.25s var(--ease); }
+  .answer .yes { background: var(--ivory); color: var(--night); border: 1px solid var(--ivory); }
+  .answer .no { background: transparent; color: var(--ivory); border: 1px solid color-mix(in srgb, var(--ivory) 45%, transparent); }
+  .answer button:hover { border-color: var(--peridot); }
+  .answer .yes:hover { background: var(--peridot); }
+  .verdict { display: grid; gap: 1rem; padding-inline-start: 1.4rem; border-inline-start: 4px solid var(--peridot); }
+  .verdict[data-verdict='image'], .verdict[data-verdict='refer'] { border-color: var(--saffron); }
+  .v-title { font-size: clamp(2.4rem, 5vw, 4.2rem); line-height: 1.05; }
+  :global(html[lang='fa']) .v-title { line-height: 1.5; }
+  .verdict[data-verdict='image'] .v-title, .verdict[data-verdict='refer'] .v-title { color: var(--saffron); }
+  .verdict[data-verdict='no-image'] .v-title, .verdict[data-verdict='ok'] .v-title { color: var(--peridot); }
+  .v-title:focus { outline: none; }
+  .v-text { font-size: 1.12rem; max-width: 38rem; text-wrap: pretty; }
+  .v-note { color: var(--muted); font-size: 0.92rem; }
+  .trail { display: grid; gap: 0.9rem; padding-top: 0.4rem; }
+  .trail ol { display: grid; gap: 0; border-top: 1px solid var(--line); }
+  .trail li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 1rem; padding-block: 0.7rem; border-bottom: 1px solid var(--line); font-size: 0.92rem; color: var(--muted); }
+  .trail strong.yes { color: var(--saffron); }
+  .trail strong.no { color: var(--lapis-soft); }
+  .trail-buttons { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+  .ghost { padding: 0.45rem 0.95rem; border: 1px solid var(--line); border-radius: 999px; background: transparent; font-size: 0.88rem; cursor: pointer; }
+  .ghost:hover:not(:disabled) { border-color: var(--ivory); }
+  .ghost:disabled { opacity: 0.4; cursor: default; }
+
+  .whole { padding-block: clamp(3.5rem, 8vw, 6rem); }
+  .whole-grid { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 3rem clamp(2rem, 6vw, 6rem); align-items: start; }
+  .sub { margin-bottom: 1.2rem; }
+  .tree { border-top: 1px solid var(--fg); }
+  .tree li { display: grid; grid-template-columns: 2.4rem minmax(0, 1fr); gap: 1rem; padding-block: 1rem; border-bottom: 1px solid var(--line); }
+  .qn { font-size: 1.5rem; font-weight: 300; color: var(--lapis); line-height: 1.2; }
+  .tq { font-weight: 500; text-wrap: pretty; }
+  .th { color: var(--muted); font-size: 0.92rem; margin-top: 0.3rem; text-wrap: pretty; }
+  .tb { margin-top: 0.5rem; font-size: 0.9rem; color: var(--muted); }
+  .tb .y, .tb .nn { font-weight: 600; color: var(--fg); }
+  .ends { display: grid; gap: 0.8rem; margin-top: 1.6rem; }
+  .end { padding-inline-start: 1rem; border-inline-start: 3px solid var(--peridot-ink); }
+  .end.image, .end.refer { border-color: var(--madder); }
+  .end p { margin-top: 0.3rem; text-wrap: pretty; }
+  .acc { display: grid; gap: 1rem; position: sticky; top: calc(var(--bar) + 1.5rem); }
+  .panel { display: grid; gap: 1rem; padding: 1.3rem; background: color-mix(in srgb, var(--ink) 3%, var(--paper)); border: 1px solid var(--line); }
+  .cond { font-weight: 500; }
+  .meters { display: grid; gap: 0.9rem; margin: 0; }
+  .meter dt { font-size: 0.85rem; color: var(--muted); }
+  .meter dd { margin: 0.2rem 0 0; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0.2rem 0.9rem; align-items: center; }
+  .value { font-size: 1.6rem; font-weight: 300; line-height: 1; min-width: 4ch; }
+  .bar { position: relative; height: 0.5rem; background: var(--line); border-radius: 999px; }
+  .bar .ci { position: absolute; inset-block: 0; inset-inline-start: var(--a); inset-inline-end: calc(100% - var(--b)); background: color-mix(in srgb, var(--lapis) 35%, transparent); border-radius: 999px; }
+  .bar .pt { position: absolute; top: 50%; inset-inline-start: var(--v); width: 0.8rem; height: 0.8rem; margin-inline-start: -0.4rem; translate: 0 -50%; background: var(--lapis); border-radius: 50%; }
+  .ci-text { grid-column: 2; font-size: 0.78rem; color: var(--muted); }
+  .lrline { font-size: 1.3rem; font-weight: 300; padding-top: 0.6rem; border-top: 1px solid var(--line); }
+  .fine { font-size: 0.84rem; color: var(--muted); line-height: 1.55; text-wrap: pretty; }
+  :global(html[lang='fa']) .fine { line-height: 1.9; }
+  .fine a { overflow-wrap: anywhere; }
+  .label { font-weight: 600; }
+
+  .others { padding-block: 2rem 4rem; }
+  .others .wrap { display: grid; gap: 0.8rem; border-top: 1px solid var(--fg); padding-top: 1.4rem; }
+  .others ul { display: flex; flex-wrap: wrap; gap: 0.5rem 2rem; }
+
+  @media (max-width: 900px) {
+    .who, .walk-grid, .whole-grid { grid-template-columns: 1fr; }
+    .acc { position: static; }
+  }
+</style>

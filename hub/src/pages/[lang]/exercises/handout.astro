@@ -1,0 +1,214 @@
+---
+/**
+ * The patient's handout: the program in the address (#p=…), written out in this page's language,
+ * one exercise after another with its figure, dose, steps and a week to tick. Reads well on a phone
+ * and prints on A4. The program never reaches a server.
+ */
+import Base from '../../../layouts/Base.astro';
+import { LANG_CODES, LANGS, type Lang } from '../../../i18n/langs';
+import { href, locale } from '../../../i18n';
+import { exercises as dict } from '../../../i18n/dict/exercises';
+import { EXERCISES } from '../../../clinic/data/exercises';
+import { FIGURE_CSS } from '../../../clinic/figure';
+import { fullName } from '../../../site/site';
+
+export function getStaticPaths() {
+  return LANG_CODES.map((lang) => ({ params: { lang } }));
+}
+const lang = Astro.params.lang as Lang;
+const d = dict[lang];
+const data = EXERCISES.map((e) => ({
+  id: e.id, name: e.name[lang], steps: e.steps[lang], cue: e.cue[lang], caution: e.caution?.[lang] ?? '', dose: e.dose, perSide: e.perSide,
+}));
+const words = { handout: d.handout, dose: d.dose };
+const others = LANGS.filter((l) => l.code !== lang).map((l) => ({ code: l.code, name: l.name, url: href(l.code, 'exercises/handout/') }));
+---
+<Base lang={lang} path="exercises/handout/" title={d.handout.title} description={d.index.description} tone="paper">
+  <style is:inline set:html={FIGURE_CSS}></style>
+  <script type="application/json" id="handout-data" is:inline set:html={JSON.stringify(data)}></script>
+
+  <section class="paper page" data-ground="off" data-handout data-lang={lang} data-locale={locale(lang)} data-words={JSON.stringify(words)}>
+    <div class="wrap">
+      <div class="tools" data-tools hidden>
+        <button type="button" class="btn" data-print>{d.handout.print}</button>
+        <a class="link" data-edit href={href(lang, 'exercises/')}>{d.handout.edit}</a>
+        <p class="langs">
+          <span>{d.handout.otherLang}</span>
+          {others.map((o) => <a class="link" href={o.url} lang={o.code} data-other={o.code}>{o.name}</a>)}
+        </p>
+      </div>
+
+      <article class="sheet" data-sheet hidden>
+        <header class="s-head">
+          <div class="s-titles">
+            <p class="s-kicker">{d.handout.title}</p>
+            <h1 class="s-title" data-title>{d.handout.title}</h1>
+            <p class="s-count num" data-count></p>
+          </div>
+          <div class="s-from">
+            <p class="s-doc">{fullName(lang)}</p>
+            <dl class="s-fill">
+              <div><dt>{d.handout.patient}</dt><dd class="blank"></dd></div>
+              <div><dt>{d.handout.date}</dt><dd class="num" data-date></dd></div>
+            </dl>
+          </div>
+        </header>
+        <p class="s-note" data-note hidden></p>
+        <ol class="list" data-list role="list"></ol>
+      </article>
+
+      <div class="message" data-message>
+        <p data-empty-text>{d.handout.empty}</p>
+        <p data-broken-text hidden>{d.handout.broken}</p>
+        <a class="btn" href={href(lang, 'exercises/')}>{d.handout.build}</a>
+      </div>
+    </div>
+  </section>
+</Base>
+
+<script>
+  import { codeFromHash, decode, doseText, type ExerciseLite } from '../../../clinic/program';
+  import { exerciseFigure } from '../../../clinic/figure';
+
+  type Data = ExerciseLite & { name: string; steps: string[]; cue: string; caution: string };
+  const root = document.querySelector<HTMLElement>('[data-handout]');
+  const json = document.getElementById('handout-data');
+  if (root && json) {
+    const all: Data[] = JSON.parse(json.textContent ?? '[]');
+    const byId = new Map(all.map((e) => [e.id, e]));
+    const w = JSON.parse(root.dataset.words ?? '{}');
+    const loc = root.dataset.locale ?? 'en-GB';
+    const lang = root.dataset.lang ?? 'en';
+    const nf = new Intl.NumberFormat(loc, { useGrouping: false });
+    const n = (x: number) => nf.format(x);
+    const $ = <T extends HTMLElement>(s: string) => root.querySelector<T>(s)!;
+    const h = <K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', ...kids: (Node | string)[]) => {
+      const el = document.createElement(tag);
+      if (cls) el.className = cls;
+      el.append(...kids);
+      return el;
+    };
+
+    // Days of the week in the patient's language, starting where their week starts (Saturday in Iran).
+    const week = (() => {
+      const first = lang === 'fa' ? new Date(2024, 0, 6) : new Date(2024, 0, 1); // a Saturday, a Monday
+      const f = new Intl.DateTimeFormat(loc, { weekday: lang === 'fa' ? 'long' : 'short' });
+      return Array.from({ length: 7 }, (_, i) => f.format(new Date(first.getFullYear(), 0, first.getDate() + i)));
+    })();
+
+    const keep = () => document.querySelectorAll<HTMLAnchorElement>('a[data-lang], a[data-other], a[data-edit]').forEach((a) => (a.href = a.href.split('#')[0] + location.hash));
+
+    function show() {
+      const code = codeFromHash(location.hash);
+      const program = code ? decode(code, all) : null;
+      const sheet = $('[data-sheet]');
+      const ok = !!program && program.items.length > 0;
+      sheet.hidden = !ok;
+      $('[data-tools]').hidden = !ok;
+      $('[data-message]').hidden = ok;
+      $('[data-broken-text]').hidden = !code || ok;
+      $('[data-empty-text]').hidden = !!code && !ok;
+      keep();
+      if (!program || !ok) return;
+
+      $('[data-title]').textContent = program.title || w.handout.title;
+      $('[data-title]').previousElementSibling!.toggleAttribute('hidden', !program.title);
+      const k = program.items.length;
+      $('[data-count]').textContent = (k === 1 ? w.handout.exercisesOne : w.handout.exercises).replace('{n}', n(k));
+      $('[data-date]').textContent = new Intl.DateTimeFormat(loc, { year: 'numeric', month: 'long', day: 'numeric' }).format(new Date());
+      const note = $('[data-note]');
+      note.textContent = program.note;
+      note.hidden = !program.note.trim();
+
+      $('[data-list]').replaceChildren(
+        ...program.items.map((item, i) => {
+          const ex = byId.get(item.id)!;
+          const fig = h('div', 'fig-cell');
+          fig.innerHTML = exerciseFigure(ex.id, { key: `h${i}` }) ?? '';
+          const steps = h('ol', 'steps', ...ex.steps.map((s) => h('li', '', s)));
+          const text = h('div', 'txt',
+            h('h2', 'ex-name', h('span', 'ex-n num', n(i + 1)), ex.name),
+            h('p', 'dose', doseText(w.dose, item, n)),
+            h('p', 'sub', w.handout.steps), steps,
+            h('p', 'cue', h('span', 'k', w.handout.cue), ' ', ex.cue),
+          );
+          if (ex.caution) text.append(h('p', 'caution', h('span', 'k', w.handout.caution), ' ', ex.caution));
+          const days = h('div', 'days', ...week.map((day) => h('span', 'day', h('i', 'box'), h('span', 'dn', day))));
+          text.append(h('div', 'tracker', h('p', 'sub', w.handout.tracker), days));
+          return h('li', 'ex', fig, text);
+        }),
+      );
+    }
+
+    $('[data-print]').addEventListener('click', () => window.print());
+    window.addEventListener('hashchange', show);
+    show();
+  }
+</script>
+
+<style>
+  .page { padding-block: calc(var(--bar) + clamp(2rem, 6vw, 4rem)) clamp(4rem, 9vw, 7rem); }
+  .tools { display: flex; flex-wrap: wrap; align-items: center; gap: 0.8rem 1.6rem; padding-bottom: 1.4rem; margin-bottom: clamp(1.5rem, 4vw, 2.5rem); border-bottom: 1px solid var(--line); }
+  .tools[hidden] { display: none; }
+  .langs { display: flex; flex-wrap: wrap; gap: 0.3rem 0.9rem; margin-inline-start: auto; font-size: 0.9rem; color: var(--muted); }
+
+  .sheet { display: grid; gap: clamp(1.4rem, 3vw, 2rem); max-width: 60rem; }
+  .s-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 1.5rem 3rem; align-items: end; padding-bottom: 1.2rem; border-bottom: 2px solid var(--ink); }
+  .s-kicker { font-size: 0.85rem; font-weight: 600; color: var(--muted); }
+  .s-kicker[hidden] { display: none; }
+  .s-title { font-size: clamp(2.1rem, 5vw, 3.4rem); font-weight: 300; line-height: 1.1; }
+  :global(html[lang='fa']) .s-title { line-height: 1.45; }
+  .s-count { margin-top: 0.3rem; color: var(--muted); }
+  .s-from { display: grid; gap: 0.6rem; min-width: 15rem; }
+  .s-doc { font-weight: 600; }
+  .s-fill { display: grid; gap: 0.5rem; font-size: 0.92rem; }
+  .s-fill div { display: grid; grid-template-columns: auto minmax(8rem, 1fr); gap: 0.6rem; align-items: end; }
+  .s-fill dt { color: var(--muted); }
+  .s-fill .blank { min-height: 1.4rem; border-bottom: 1px solid var(--ink); }
+  .s-note { padding: 0.9rem 1.1rem; border-inline-start: 3px solid var(--saffron); background: color-mix(in srgb, var(--saffron) 12%, var(--paper)); font-size: 1.02rem; line-height: 1.8; white-space: pre-line; max-width: 46rem; }
+
+  .list { display: grid; }
+  .list :global(.ex) { display: grid; grid-template-columns: minmax(12rem, 0.8fr) minmax(0, 1.6fr); gap: 1rem clamp(1.2rem, 3vw, 2.5rem); padding-block: clamp(1.2rem, 3vw, 1.8rem); border-bottom: 1px solid var(--line); break-inside: avoid; page-break-inside: avoid; }
+  .list :global(.fig-cell svg) { width: 100%; height: auto; color: var(--ink); }
+  .list :global(.txt) { display: grid; gap: 0.55rem; align-content: start; font-size: 1rem; line-height: 1.75; }
+  .list :global(.ex-name) { display: flex; gap: 0.7rem; align-items: baseline; font-size: clamp(1.3rem, 2.4vw, 1.65rem); font-weight: 500; line-height: 1.3; }
+  .list :global(.ex-n) { color: var(--madder); font-weight: 600; }
+  .list :global(.dose) { font-weight: 600; font-size: 1.02rem; padding: 0.4rem 0; border-block: 1px solid var(--line); }
+  .list :global(.sub) { font-size: 0.8rem; font-weight: 600; color: var(--muted); margin-top: 0.2rem; }
+  .list :global(.steps) { padding-inline-start: 1.3rem; display: grid; gap: 0.25rem; }
+  .list :global(.k) { font-weight: 600; }
+  .list :global(.caution) { padding-inline-start: 0.8rem; border-inline-start: 2px solid var(--madder); }
+  .list :global(.tracker) { display: grid; gap: 0.35rem; margin-top: 0.3rem; }
+  .list :global(.days) { display: flex; flex-wrap: wrap; gap: 0.5rem 0.9rem; }
+  .list :global(.day) { display: inline-flex; align-items: center; gap: 0.35rem; font-size: 0.82rem; color: var(--muted); }
+  .list :global(.box) { width: 1rem; height: 1rem; border: 1.5px solid var(--ink); border-radius: 3px; }
+
+  .message { display: grid; gap: 1.2rem; justify-items: start; max-width: 36rem; padding-block: 2rem; font-size: 1.1rem; line-height: 1.8; }
+  .message[hidden] { display: none; }
+
+  @media (max-width: 700px) {
+    .s-head { grid-template-columns: 1fr; }
+    .list :global(.ex) { grid-template-columns: 1fr; }
+    .list :global(.fig-cell) { max-width: 22rem; }
+  }
+
+  @media print {
+    @page { size: A4; margin: 13mm 14mm; }
+    :global(body > header), :global(body > footer), :global(.skip) { display: none !important; }
+    :global(body) { background: #fff; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .page { padding: 0; background: #fff; }
+    .page .wrap { width: 100%; }
+    .tools { display: none !important; }
+    .sheet { max-width: none; gap: 5mm; }
+    .s-title { font-size: 22pt; }
+    .list :global(.ex) { grid-template-columns: 44mm minmax(0, 1fr); gap: 6mm; padding-block: 4mm; }
+    .list :global(.txt) { gap: 1.6mm; font-size: 9.5pt; line-height: 1.5; }
+    .list :global(.steps) { gap: 0.6mm; }
+    .list :global(.ex-name) { font-size: 13pt; }
+    .list :global(.dose) { font-size: 10pt; padding: 1mm 0; }
+    .list :global(.sub) { font-size: 8pt; }
+    .list :global(.day) { font-size: 7.5pt; }
+    .list :global(.box) { width: 3.6mm; height: 3.6mm; }
+    .s-note { font-size: 10pt; padding: 2.5mm 4mm; }
+  }
+</style>

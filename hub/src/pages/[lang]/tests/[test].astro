@@ -1,0 +1,246 @@
+---
+/** One special test: how to do it, what positive means, the evidence, and the live nomogram. */
+import Base from '../../../layouts/Base.astro';
+import Arrow from '../../../components/Arrow.astro';
+import { LANG_CODES, type Lang } from '../../../i18n/langs';
+import { fill, href, locale, sep } from '../../../i18n';
+import { tests as dict } from '../../../i18n/dict/tests';
+import { TESTS, formats, sourceHref } from '../../../clinic/catalog';
+import { nomogramSvg, NOMO } from '../../../clinic/nomogram';
+import { percent, postTest, ratios, shift } from '../../../clinic/probability';
+import type { SpecialTest } from '../../../clinic/types';
+
+export function getStaticPaths() {
+  return LANG_CODES.flatMap((lang) => TESTS.map((t) => ({ params: { lang, test: t.id }, props: { t } })));
+}
+const lang = Astro.params.lang as Lang;
+const { t } = Astro.props as { t: SpecialTest };
+const d = dict[lang];
+const f = formats(lang);
+const rtl = lang === 'fa';
+const i = TESTS.indexOf(t);
+const prev = TESTS[i - 1];
+const next = TESTS[i + 1];
+const lrs = t.accuracy.map((a) => ratios(a));
+const PRE = 0.5;
+const first = lrs[0];
+const svg = nomogramSvg(rtl, { pre: d.nomogram.axisPre, lr: d.nomogram.axisLR, post: d.nomogram.axisPost }, f.tick, { pre: PRE, pos: first.pos, neg: first.neg });
+const pct = (p: number) => `${p * 100}%`;
+---
+<Base lang={lang} path={`tests/${t.id}/`} title={`${t.name[lang]} · ${d.index.title}`} description={t.purpose[lang]} tone="paper">
+  <article class="paper sheet" data-ground="quiet">
+    <header class="wrap head">
+      <p class="crumb"><a class="link" href={href(lang, 'tests/')}>{d.index.title}</a><span aria-hidden="true"> / </span><span>{d.region[t.region]}</span></p>
+      <h1 class="display name">{t.name[lang]}</h1>
+      <p class="lede purpose">{t.purpose[lang]}</p>
+      {t.aka && t.aka.length > 0 && <p class="aka"><span class="label">{d.test.aka}</span> <span class="latin" dir="ltr">{t.aka.join(' · ')}</span></p>}
+    </header>
+
+    <div class="wrap body">
+      <div class="how">
+        <section>
+          <h2 class="eyebrow">{d.test.position}</h2>
+          <p class="text">{t.position[lang]}</p>
+        </section>
+        <section>
+          <h2 class="eyebrow">{d.test.steps}</h2>
+          <ol class="steps" role="list">
+            {t.steps[lang].map((s, k) => <li><span class="n num" aria-hidden="true">{f.whole(k + 1)}</span><span>{s}</span></li>)}
+          </ol>
+        </section>
+        <section class="positive">
+          <h2 class="eyebrow">{d.test.positive}</h2>
+          <p class="display h3">{t.positive[lang]}</p>
+        </section>
+        {t.note && (
+          <section class="reading">
+            <h2 class="eyebrow">{d.test.reading}</h2>
+            <p class="text">{t.note[lang]}</p>
+          </section>
+        )}
+      </div>
+
+      <aside class="evidence" aria-labelledby="ev-title">
+        <h2 class="eyebrow" id="ev-title">{d.test.evidence}</h2>
+        {t.accuracy.length > 1 && (
+          <div class="switch" data-evidence-switch role="group" aria-label={d.test.other}>
+            {t.accuracy.map((a, k) => <button type="button" data-i={k} aria-pressed={k === 0 ? 'true' : 'false'}>{a.condition[lang]}</button>)}
+          </div>
+        )}
+        {t.accuracy.map((a, k) => {
+          const r = lrs[k];
+          const href2 = sourceHref(a.source);
+          const meta = [d.test.kind[a.kind], a.studies ? fill(lang, d.test.studies, { n: a.studies }) : '', a.participants ? fill(lang, d.test.participants, { n: a.participants }) : ''].filter(Boolean);
+          return (
+            <div class="panel" data-evidence={k} hidden={k > 0}>
+              <p class="cond"><span class="label">{d.test.condition}</span> {a.condition[lang]}</p>
+              <dl class="meters">
+                {([['sn', a.sn, a.snCI], ['sp', a.sp, a.spCI]] as const).map(([key, v, ci]) => (
+                  <div class="meter">
+                    <dt>{d.test[key]}</dt>
+                    <dd>
+                      <span class="value num">{f.pct(v)}</span>
+                      <span class="bar" aria-hidden="true">
+                        {ci && <span class="ci" style={`--a:${pct(ci[0])};--b:${pct(ci[1])}`}></span>}
+                        <span class="pt" style={`--v:${pct(v)}`}></span>
+                      </span>
+                      {ci && <span class="ci-text num">{d.test.ci} {f.pct(ci[0])}–{f.pct(ci[1])}</span>}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+              <dl class="lrs">
+                <div><dt>{d.test.lrPos}</dt><dd class="num">{f.lr(r.pos)}{r.posComputed && <sup>*</sup>}</dd></div>
+                <div><dt>{d.test.lrNeg}</dt><dd class="num">{f.lr(r.neg)}{r.negComputed && <sup>*</sup>}</dd></div>
+              </dl>
+              {(r.posComputed || r.negComputed) && <p class="fine"><sup>*</sup> {d.test.computed}</p>}
+              <p class="fine meta">{meta.join(sep(lang))}<br />{d.test.reference}: <span dir="ltr">{a.reference}</span></p>
+              <p class="fine src"><span class="label">{d.test.source}</span> <span dir="ltr">{href2 ? <a class="link" href={href2} target="_blank" rel="noopener">{a.source.cite}</a> : a.source.cite}</span></p>
+            </div>
+          );
+        })}
+      </aside>
+    </div>
+  </article>
+
+  <section class="night nomo" data-ground="quiet" aria-labelledby="nomo-title">
+    <div class="wrap nomo-grid" data-nomogram data-rtl={String(rtl)} data-locale={locale(lang)}
+      data-ratios={JSON.stringify(lrs.map((r) => [r.pos, r.neg]))} data-words={JSON.stringify(d.nomogram.shift)}>
+      <div class="nomo-words">
+        <h2 class="display h2" id="nomo-title">{d.nomogram.title}</h2>
+        <p class="lede">{d.nomogram.lede}</p>
+        <label class="slider">
+          <span class="eyebrow">{d.nomogram.pre}</span>
+          <span class="pre num" data-out="pre">{f.pct(PRE)}</span>
+          <input type="range" min="1" max="99" step="1" value={PRE * 100} data-pre aria-label={d.nomogram.slider} />
+        </label>
+        <div class="readout">
+          <div class="r pos">
+            <span class="eyebrow">{d.nomogram.ifPos} <span class="lrtag num">LR <span data-out="pos-lr">{f.lr(first.pos)}</span></span></span>
+            <span class="v num" data-out="pos">{f.pct1(percent(postTest(PRE, first.pos)) / 100)}</span>
+            <span class="s" data-shift="pos">{d.nomogram.shift[shift(first.pos)]}</span>
+          </div>
+          <div class="r neg">
+            <span class="eyebrow">{d.nomogram.ifNeg} <span class="lrtag num">LR <span data-out="neg-lr">{f.lr(first.neg)}</span></span></span>
+            <span class="v num" data-out="neg">{f.pct1(percent(postTest(PRE, first.neg)) / 100)}</span>
+            <span class="s" data-shift="neg">{d.nomogram.shift[shift(first.neg)]}</span>
+          </div>
+        </div>
+        <p class="fine">{d.nomogram.shiftNote} <cite dir="ltr">{d.nomogram.shiftSource}</cite></p>
+      </div>
+      <figure class="chart">
+        <svg data-nomo-svg viewBox={`0 0 ${NOMO.w} ${NOMO.h}`} role="img" aria-label={d.nomogram.label} set:html={svg} />
+        <figcaption class="fine">{d.nomogram.drag}</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <nav class="paper pager" aria-label={d.index.special}>
+    <div class="wrap pager-row">
+      {prev ? <a class="side prev" href={href(lang, `tests/${prev.id}/`)}><span class="eyebrow">{d.test.prev}</span><span class="h3 display">{prev.name[lang]}</span></a> : <span />}
+      <a class="all link" href={href(lang, 'tests/')}>{d.test.back}</a>
+      {next ? <a class="side next" href={href(lang, `tests/${next.id}/`)}><span class="eyebrow">{d.test.next}</span><span class="h3 display">{next.name[lang]}<Arrow /></span></a> : <span />}
+    </div>
+  </nav>
+</Base>
+
+<script>
+  import { startNomogram } from '../../../clinic/nomogram-ui';
+  const root = document.querySelector<HTMLElement>('[data-nomogram]');
+  if (root) startNomogram(root);
+</script>
+
+<style>
+  .sheet { padding-block: calc(var(--bar) + clamp(2.5rem, 7vw, 5rem)) clamp(3rem, 7vw, 5rem); }
+  .head { display: grid; gap: 1.1rem; padding-bottom: clamp(2rem, 5vw, 3.5rem); border-bottom: 1px solid var(--fg); }
+  .crumb { font-size: 0.92rem; color: var(--muted); }
+  .crumb a { color: inherit; }
+  .name { font-size: clamp(2.8rem, 7.5vw, 6.4rem); line-height: 0.98; }
+  :global(html[lang='fa']) .name { line-height: 1.35; }
+  .purpose { color: var(--fg); max-width: 44rem; }
+  .aka { color: var(--muted); font-size: 0.95rem; }
+  .label { color: var(--muted); font-weight: 600; font-size: 0.82rem; }
+  :global(html[lang='fa']) .label { font-size: 0.92rem; }
+
+  .body { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 3rem clamp(2rem, 6vw, 6rem); padding-top: clamp(2rem, 5vw, 3.5rem); align-items: start; }
+  .how { display: grid; gap: clamp(2rem, 4vw, 3rem); }
+  .how section { display: grid; gap: 0.8rem; }
+  .text { max-width: 40rem; text-wrap: pretty; }
+  .steps { display: grid; gap: 0; border-top: 1px solid var(--line); }
+  .steps li { display: grid; grid-template-columns: 2.4rem minmax(0, 1fr); gap: 1rem; padding-block: 0.85rem; border-bottom: 1px solid var(--line); text-wrap: pretty; }
+  .steps .n { font-size: 1.5rem; font-weight: 300; line-height: 1.2; color: var(--lapis); }
+  .positive .h3 { max-width: 36rem; text-wrap: pretty; }
+  .reading .text { padding-inline-start: 1rem; border-inline-start: 2px solid var(--madder); }
+
+  .evidence { position: sticky; top: calc(var(--bar) + 1.5rem); display: grid; gap: 1rem; padding: clamp(1.2rem, 2.5vw, 1.8rem); background: color-mix(in srgb, var(--ink) 3%, var(--paper)); border: 1px solid var(--line); border-radius: 2px; }
+  .switch { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+  .switch button { padding: 0.35rem 0.75rem; border: 1px solid var(--line); border-radius: 999px; background: transparent; font-size: 0.85rem; cursor: pointer; }
+  .switch button[aria-pressed='true'] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+  .panel { display: grid; gap: 1.1rem; }
+  .cond { font-weight: 500; }
+  .meters { display: grid; gap: 0.9rem; margin: 0; }
+  .meter { display: grid; gap: 0.3rem; }
+  .meter dt { font-size: 0.85rem; color: var(--muted); }
+  .meter dd { margin: 0; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0.2rem 0.9rem; align-items: center; }
+  .value { font-size: 1.6rem; font-weight: 300; line-height: 1; min-width: 3.6ch; }
+  .bar { position: relative; height: 0.5rem; background: var(--line); border-radius: 999px; }
+  .bar .ci { position: absolute; inset-block: 0; inset-inline-start: var(--a); inset-inline-end: calc(100% - var(--b)); background: color-mix(in srgb, var(--lapis) 35%, transparent); border-radius: 999px; }
+  .bar .pt { position: absolute; top: 50%; inset-inline-start: var(--v); width: 0.8rem; height: 0.8rem; margin-inline-start: -0.4rem; translate: 0 -50%; background: var(--lapis); border-radius: 50%; }
+  .ci-text { grid-column: 2; font-size: 0.78rem; color: var(--muted); }
+  .lrs { display: grid; grid-template-columns: 1fr 1fr; margin: 0; border-block: 1px solid var(--line); }
+  .lrs div { padding-block: 0.7rem; }
+  .lrs div + div { border-inline-start: 1px solid var(--line); padding-inline-start: 1rem; }
+  .lrs dt { font-size: 0.85rem; color: var(--muted); }
+  .lrs dd { margin: 0; font-size: 2.2rem; font-weight: 300; line-height: 1.1; }
+  .fine { font-size: 0.84rem; color: var(--muted); line-height: 1.55; text-wrap: pretty; }
+  :global(html[lang='fa']) .fine { line-height: 1.9; }
+  .src a { overflow-wrap: anywhere; }
+
+  .nomo { padding-block: clamp(4rem, 9vw, 7rem); }
+  .nomo-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 0.95fr); gap: 3rem clamp(2rem, 6vw, 6rem); align-items: center; }
+  .nomo-words { display: grid; gap: 1.4rem; align-content: start; }
+  .slider { display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: 0.6rem 1rem; padding-top: 1.2rem; border-top: 1px solid var(--line); }
+  .slider .pre { font-size: 2.6rem; font-weight: 300; line-height: 1; }
+  .slider input { grid-column: 1 / -1; width: 100%; accent-color: var(--ivory); }
+  .readout { display: grid; grid-template-columns: 1fr 1fr; border-block: 1px solid var(--line); }
+  .r { display: grid; gap: 0.25rem; padding-block: 1.1rem; }
+  .r + .r { border-inline-start: 1px solid var(--line); padding-inline-start: 1.2rem; }
+  .r .v { font-size: clamp(2.6rem, 5vw, 3.8rem); font-weight: 300; line-height: 1.05; }
+  .r.pos .v { color: var(--saffron); }
+  .r.neg .v { color: var(--lapis-soft); }
+  .r .s { color: var(--muted); font-size: 0.92rem; }
+  .lrtag { opacity: 0.8; margin-inline-start: 0.4rem; }
+  cite { font-style: normal; }
+  .chart { display: grid; gap: 0.6rem; justify-items: center; }
+  .chart svg { width: 100%; max-width: 24rem; height: auto; touch-action: none; user-select: none; }
+  .chart :global(.nm-axis) { stroke: var(--ivory); stroke-width: 1.2; }
+  .chart :global(.nm-tick) { stroke: color-mix(in srgb, var(--ivory) 70%, transparent); stroke-width: 1; }
+  .chart :global(.nm-num) { fill: var(--muted); font-size: 10.5px; font-family: var(--font-sans); }
+  .chart :global(.nm-title) { fill: var(--ivory); font-size: 11.5px; font-weight: 600; font-family: var(--font-sans); }
+  .chart :global(.nm-unit) { fill: var(--muted); font-size: 10px; }
+  .chart :global(.nm-line) { stroke-width: 2; stroke-linecap: round; }
+  .chart :global(.nm-line.nm-pos) { stroke: var(--saffron); }
+  .chart :global(.nm-line.nm-neg) { stroke: var(--lapis-soft); }
+  .chart :global(.nm-end.nm-pos), .chart :global(.nm-lr.nm-pos) { fill: var(--saffron); }
+  .chart :global(.nm-end.nm-neg), .chart :global(.nm-lr.nm-neg) { fill: var(--lapis-soft); }
+  .chart :global(.nm-hit) { fill: transparent; cursor: ns-resize; }
+  .chart :global(.nm-handle) { fill: var(--ivory); stroke: var(--night); stroke-width: 2; cursor: grab; }
+
+  .pager { padding-block: clamp(2.5rem, 6vw, 4rem); }
+  .pager-row { display: grid; grid-template-columns: 1fr auto 1fr; gap: 1.5rem; align-items: end; border-top: 1px solid var(--fg); padding-top: 1.5rem; }
+  .side { display: grid; gap: 0.3rem; color: var(--fg); text-decoration: none; }
+  .side .h3 { display: inline-flex; gap: 0.5rem; align-items: center; }
+  .side:hover .h3 { color: var(--lapis); }
+  .next { justify-items: end; text-align: end; }
+  .all { justify-self: center; font-size: 0.95rem; }
+
+  @media (max-width: 960px) {
+    .body, .nomo-grid { grid-template-columns: 1fr; }
+    .evidence { position: static; }
+    .chart svg { max-width: 22rem; }
+  }
+  @media (max-width: 560px) {
+    .pager-row { grid-template-columns: 1fr 1fr; }
+    .all { grid-column: 1 / -1; grid-row: 2; }
+  }
+</style>

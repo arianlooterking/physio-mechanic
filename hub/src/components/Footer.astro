@@ -1,0 +1,56 @@
+---
+import { LANGS, type Lang } from '../i18n/langs';
+import { href, fill } from '../i18n';
+import { common } from '../i18n/dict/common';
+import { TOOLS, isExternal, fullName } from '../site/site';
+import Arrow from './Arrow.astro';
+
+interface Props { lang: Lang; path: string }
+const { lang, path } = Astro.props;
+const d = common[lang];
+const links = TOOLS.filter((t) => t.nav && t.to);
+---
+<footer class="foot night">
+  <div class="wrap">
+    <p class="mark display" aria-hidden="true">{fullName(lang, false)}</p>
+    <div class="cols">
+      <div class="about">
+        <p class="line">{d.footer.line}</p>
+        <p class="note">{d.footer.note}</p>
+      </div>
+      <nav aria-label={d.nav.main}>
+        <ul role="list">
+          {links.map((t) => {
+            const ext = isExternal(t.to);
+            return <li><a href={ext ? t.to : href(lang, t.to)} target={ext ? '_blank' : undefined} rel={ext ? 'noopener' : undefined}>{d.nav[t.id]}{ext && <Arrow out />}</a></li>;
+          })}
+        </ul>
+      </nav>
+      <nav aria-label={d.nav.language}>
+        <ul role="list">
+          {LANGS.map((l) => <li><a href={`/${l.code}/${path}`} hreflang={l.hreflang} lang={l.code} data-lang={l.code} aria-current={l.code === lang ? 'true' : undefined}>{l.name}</a></li>)}
+        </ul>
+      </nav>
+    </div>
+    <div class="base">
+      <p>{fill(lang, d.footer.rights, { year: new Date().getFullYear() })}</p>
+      <p>{d.footer.sources} <a href={href(lang, 'credits/')}>{d.footer.credits}</a></p>
+    </div>
+  </div>
+</footer>
+
+<style>
+  .foot { padding-block: clamp(4rem, 9vw, 7rem) 2.2rem; overflow: clip; }
+  .mark { font-size: calc(min(100vw - 2 * var(--gutter), var(--wrap)) / 8.4); line-height: 0.9; white-space: nowrap; color: color-mix(in srgb, var(--ivory) 92%, transparent); margin-inline-start: -0.04em; }
+  :global(html[lang='fa']) .mark { font-size: clamp(3.4rem, 14vw, 13rem); line-height: 1.5; margin-block: -0.2em; }
+  .cols { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr); gap: 2rem clamp(2rem, 6vw, 6rem); margin-top: clamp(2.5rem, 6vw, 4.5rem); padding-top: 2rem; border-top: 1px solid var(--line); }
+  .line { font-size: 1.25rem; max-width: 26rem; }
+  .note { margin-top: 0.8rem; color: var(--muted); font-size: 0.95rem; max-width: 26rem; }
+  ul { display: grid; gap: 0.55rem; }
+  li a { color: var(--ivory); text-decoration: none; display: inline-flex; align-items: center; gap: 0.35rem; opacity: 0.8; transition: opacity 0.2s; }
+  li a:hover, li a[aria-current='true'] { opacity: 1; }
+  li a[aria-current='true'] { text-decoration: underline; text-underline-offset: 6px; }
+  .base { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.5rem 2rem; margin-top: 3.5rem; color: var(--muted); font-size: 0.86rem; }
+  .base a { color: inherit; }
+  @media (max-width: 720px) { .cols { grid-template-columns: 1fr 1fr; } .about { grid-column: 1 / -1; } }
+</style>
