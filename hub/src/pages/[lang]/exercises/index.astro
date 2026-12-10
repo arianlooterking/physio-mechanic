@@ -1,0 +1,546 @@
+---
+/**
+ * The exercise library and the program builder. The library is a catalogue of figures (it works
+ * without JavaScript); the program lives in the browser (localStorage and the #p= address) and opens
+ * as a handout in the language the patient reads.
+ */
+import Base from '../../../layouts/Base.astro';
+import Arrow from '../../../components/Arrow.astro';
+import { LANG_CODES, LANGS, type Lang } from '../../../i18n/langs';
+import { fill, href, num, sep } from '../../../i18n';
+import { exercises as dict } from '../../../i18n/dict/exercises';
+import { tests } from '../../../i18n/dict/tests';
+import { EXERCISES } from '../../../clinic/data/exercises';
+import { REGION_ORDER } from '../../../clinic/catalog';
+import { defaultItem, doseText } from '../../../clinic/program';
+import { exerciseFigure, FIGURE_CSS } from '../../../clinic/figure';
+
+export function getStaticPaths() {
+  return LANG_CODES.map((lang) => ({ params: { lang } }));
+}
+const lang = Astro.params.lang as Lang;
+const d = dict[lang];
+const region = tests[lang].region;
+const rank = (r: string) => {
+  const i = (REGION_ORDER as readonly string[]).indexOf(r);
+  return i < 0 ? REGION_ORDER.length : i;
+};
+const list = [...EXERCISES].map((e, i) => ({ e, i })).sort((a, b) => rank(a.e.region) - rank(b.e.region) || a.i - b.i).map(({ e }) => e);
+const regions = REGION_ORDER.filter((r) => list.some((e) => e.region === r));
+const n = (x: number) => num(lang, x);
+const searchText = (e: (typeof list)[number]) => [e.name.en, e.name.fa, e.name.tr, d.goal[e.goal], d.position[e.position], d.equipment[e.equipment]].join(' ');
+/** What the page script needs: names in this language, doses, one-sided or not. */
+const lite = list.map((e) => ({ id: e.id, name: e.name[lang], dose: e.dose, perSide: e.perSide }));
+const words = {
+  count: d.program.count, countOne: d.program.countOne, field: d.program.field, notGiven: d.program.notGiven,
+  less: d.program.less, more: d.program.more, side: d.program.side, up: d.program.up, down: d.program.down,
+  remove: d.program.remove, copied: d.program.copied, copyFailed: d.program.copyFailed, saved: d.program.saved,
+  save: d.program.save, clear: d.program.clear, clearSure: d.program.clearSure, add: d.library.add,
+  added: d.library.added, sides: d.sides, dose: d.dose, savedList: d.saved,
+};
+const handoutBase = Object.fromEntries(LANG_CODES.map((l) => [l, href(l, 'exercises/handout/')]));
+---
+<Base lang={lang} path="exercises/" title={d.index.title} description={d.index.description} tone="paper">
+  <style is:inline set:html={FIGURE_CSS}></style>
+
+  <section class="paper head">
+    <div class="wrap">
+      <h1 class="display title">{d.index.title}</h1>
+      <p class="lede">{d.index.lede}</p>
+      <p class="fine">{d.index.privacy} {d.index.draft}</p>
+    </div>
+  </section>
+
+  <section class="paper work" data-ground="quiet" data-builder data-lang={lang}
+    data-exercises={JSON.stringify(lite)} data-words={JSON.stringify(words)} data-handout={JSON.stringify(handoutBase)}>
+    <div class="wrap grid">
+      <div class="lib">
+        <div class="filter" data-filter hidden>
+          <input type="search" data-q placeholder={d.library.search} aria-label={d.library.search} autocomplete="off" />
+          <div class="chips" role="group" aria-label={d.library.title}>
+            <button type="button" data-region="" aria-pressed="true">{d.library.all}</button>
+            {regions.map((r) => <button type="button" data-region={r} aria-pressed="false">{region[r]}</button>)}
+          </div>
+          <p class="count num" aria-live="polite" data-count data-template={d.library.count} data-one={d.library.countOne}>{fill(lang, d.library.count, { n: list.length })}</p>
+        </div>
+        <h2 class="visually-hidden">{d.library.title}</h2>
+        <ul class="tiles" role="list">
+          {list.map((e) => (
+            <li class="tile" data-ex={e.id} data-region={e.region} data-text={searchText(e)}>
+              <div class="figure" set:html={exerciseFigure(e.id)} />
+              <h3 class="name">{e.name[lang]}</h3>
+              <p class="meta">{d.goal[e.goal]}{sep(lang)}{d.position[e.position]}{e.equipment !== 'none' && <>{sep(lang)}{d.equipment[e.equipment]}</>}</p>
+              <details class="how" data-how>
+                <summary>{d.library.details}</summary>
+                <div class="how-body">
+                  <ol class="steps">{e.steps[lang].map((s) => <li>{s}</li>)}</ol>
+                  <p class="cue"><span class="label">{d.library.cue}</span> {e.cue[lang]}</p>
+                  {e.caution && <p class="caution"><span class="label">{d.library.caution}</span> {e.caution[lang]}</p>}
+                  <p class="usual"><span class="label">{d.library.usual}</span> {doseText(d.dose, defaultItem(e), n)}</p>
+                </div>
+              </details>
+              <button type="button" class="add" data-add={e.id} aria-pressed="false" aria-label={fill(lang, d.library.addTo, { name: e.name[lang] })} hidden>
+                <span class="plus" aria-hidden="true"></span><span data-add-label>{d.library.add}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+        <p class="none" data-none hidden>{d.library.none}</p>
+        <noscript><p class="fine">{d.index.noScript}</p></noscript>
+      </div>
+
+      <aside class="panel night" id="program" data-panel hidden aria-labelledby="program-title">
+        <div class="p-head">
+          <h2 class="p-title" id="program-title">{d.program.title}</h2>
+          <p class="p-count num" data-pcount></p>
+        </div>
+        <label class="field">
+          <span class="f-label">{d.program.name}</span>
+          <input type="text" data-title maxlength="80" placeholder={d.program.namePlaceholder} autocomplete="off" />
+        </label>
+        <p class="p-empty" data-empty>{d.program.empty}</p>
+        <ol class="items" data-items></ol>
+        <div class="hl" role="group" aria-labelledby="hl-label">
+          <span class="f-label" id="hl-label">{d.program.handoutLang}</span>
+          <div class="hl-buttons">
+            {LANGS.map((l) => <button type="button" data-hl={l.code} lang={l.code} aria-pressed={l.code === lang ? 'true' : 'false'}>{l.name}</button>)}
+          </div>
+        </div>
+        <label class="field">
+          <span class="f-label">{d.program.note}</span>
+          <textarea data-note rows="3" maxlength="600" placeholder={d.program.notePlaceholder}></textarea>
+        </label>
+        <div class="actions">
+          <a class="btn open" data-open href={handoutBase[lang]} target="_blank" rel="noopener">{d.program.open}<Arrow out /></a>
+          <div class="small-actions">
+            <button type="button" class="ghost-btn" data-copy>{d.program.copy}</button>
+            <button type="button" class="ghost-btn" data-save>{d.program.save}</button>
+            <button type="button" class="ghost-btn" data-clear>{d.program.clear}</button>
+          </div>
+          <p class="status" data-status aria-live="polite"></p>
+        </div>
+        <div class="saved">
+          <h3 class="s-title">{d.saved.title}</h3>
+          <ul class="s-list" data-saved role="list"></ul>
+          <p class="s-none" data-saved-none>{d.saved.none}</p>
+        </div>
+      </aside>
+    </div>
+
+    <div class="mbar night" data-mbar hidden>
+      <span class="m-title">{d.program.title}</span>
+      <span class="m-count num" data-mcount></span>
+      <a class="m-show" href="#program">{d.program.show}</a>
+    </div>
+  </section>
+
+  <dialog class="dlg" data-dialog aria-labelledby="dlg-title">
+    <div class="dlg-in">
+      <button type="button" class="dlg-close" data-close aria-label="×">×</button>
+      <div class="dlg-fig" data-dlg-fig></div>
+      <h2 class="dlg-title" id="dlg-title" data-dlg-title></h2>
+      <p class="meta" data-dlg-meta></p>
+      <div data-dlg-body></div>
+      <button type="button" class="btn dlg-add" data-dlg-add></button>
+    </div>
+  </dialog>
+</Base>
+
+<script>
+  import { codeFromHash, decode, defaultItem, doseText, DOSE_FIELDS, emptyProgram, encode, move, step, type ExerciseLite, type Item, type Program, type Side } from '../../../clinic/program';
+
+  type Lite = ExerciseLite & { name: string };
+  const root = document.querySelector<HTMLElement>('[data-builder]');
+  if (root) {
+    const lang = root.dataset.lang as Program['lang'];
+    const all: Lite[] = JSON.parse(root.dataset.exercises ?? '[]');
+    const byId = new Map(all.map((e) => [e.id, e]));
+    const w = JSON.parse(root.dataset.words ?? '{}');
+    const handout: Record<string, string> = JSON.parse(root.dataset.handout ?? '{}');
+    const nf = new Intl.NumberFormat(lang === 'fa' ? 'fa-IR' : lang);
+    const n = (x: number) => nf.format(x);
+    const fill = (t: string, v: Record<string, string | number>) => t.replace(/\{(\w+)\}/g, (_, k) => (typeof v[k] === 'number' ? n(v[k] as number) : String(v[k] ?? '')));
+    const plural = (x: number, one: string, many: string) => fill(x === 1 ? one : many, { n: x });
+    const $ = <T extends HTMLElement>(s: string, el: ParentNode = root) => el.querySelector<T>(s)!;
+    const h = <K extends keyof HTMLElementTagNameMap>(tag: K, attrs: Record<string, string> = {}, ...kids: (Node | string)[]) => {
+      const el = document.createElement(tag);
+      for (const [k, v] of Object.entries(attrs)) k === 'class' ? (el.className = v) : el.setAttribute(k, v);
+      el.append(...kids);
+      return el;
+    };
+
+    /* ------------------------------------------------------------ state, kept in the browser */
+    const CURRENT = 'exercise-program';
+    const SAVED = 'exercise-programs';
+    const store = {
+      get(key: string) { try { return localStorage.getItem(key); } catch { return null; } },
+      set(key: string, v: string) { try { localStorage.setItem(key, v); } catch { /* private mode: the address still holds it */ } },
+    };
+    const fromCode = (code: string | null) => (code ? decode(code, all) : null);
+    let program: Program = fromCode(codeFromHash(location.hash)) ?? fromCode(store.get(CURRENT)) ?? emptyProgram(lang);
+
+    type Saved = { name: string; code: string; at: string };
+    const readSaved = (): Saved[] => {
+      try {
+        const v = JSON.parse(store.get(SAVED) ?? '[]');
+        return Array.isArray(v) ? v.filter((s) => s && typeof s.code === 'string' && typeof s.name === 'string').slice(0, 50) : [];
+      } catch { return []; }
+    };
+
+    /* ------------------------------------------------------------ the page */
+    const panel = $('[data-panel]');
+    const mbar = $('[data-mbar]');
+    const itemsEl = $('[data-items]');
+    const titleIn = $<HTMLInputElement>('[data-title]');
+    const noteIn = $<HTMLTextAreaElement>('[data-note]');
+    const openA = $<HTMLAnchorElement>('[data-open]');
+    const status = $('[data-status]');
+    const addButtons = [...root.querySelectorAll<HTMLButtonElement>('[data-add]')];
+    panel.hidden = false;
+    addButtons.forEach((b) => (b.hidden = false));
+
+    let flash = 0;
+    const say = (text: string) => {
+      status.textContent = text;
+      clearTimeout(flash);
+      flash = window.setTimeout(() => (status.textContent = ''), 2600);
+    };
+
+    const handoutUrl = () => `${handout[program.lang] ?? handout[lang]}#p=${encode(program)}`;
+
+    function commit(redraw = true) {
+      const code = encode(program);
+      store.set(CURRENT, code);
+      history.replaceState(null, '', program.items.length || program.title || program.note ? `#p=${code}` : location.pathname);
+      if (redraw) render();
+      else summary();
+    }
+
+    function summary() {
+      const k = program.items.length;
+      const text = plural(k, w.countOne, w.count);
+      $('[data-pcount]').textContent = text;
+      $('[data-mcount]').textContent = text;
+      $('[data-empty]').hidden = k > 0;
+      mbar.hidden = k === 0;
+      openA.href = handoutUrl();
+      openA.toggleAttribute('aria-disabled', k === 0);
+      openA.tabIndex = k === 0 ? -1 : 0;
+      const inProgram = new Set(program.items.map((i) => i.id));
+      addButtons.forEach((b) => {
+        const on = inProgram.has(b.dataset.add!);
+        b.setAttribute('aria-pressed', String(on));
+        $('[data-add-label]', b).textContent = on ? w.added : w.add;
+      });
+      root!.querySelectorAll<HTMLButtonElement>('[data-hl]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.hl === program.lang)));
+    }
+
+    function stepper(item: Item, i: number, field: (typeof DOSE_FIELDS)[number]) {
+      const v = item[field];
+      const out = h('output', { class: v === undefined ? 'st-v off' : 'st-v num', 'aria-live': 'polite' }, v === undefined ? w.notGiven : n(v));
+      const label = w.field[field];
+      const less = h('button', { type: 'button', class: 'st-b', 'aria-label': `${w.less}: ${label}` }, '−');
+      const more = h('button', { type: 'button', class: 'st-b', 'aria-label': `${w.more}: ${label}` }, '+');
+      if (field === 'sets' && v === 1) less.setAttribute('disabled', '');
+      less.addEventListener('click', () => change(i, (it) => step(it, field, -1), `[data-st="${i}-${field}"] .st-b:first-of-type`));
+      more.addEventListener('click', () => change(i, (it) => step(it, field, 1), `[data-st="${i}-${field}"] .st-b:last-of-type`));
+      return h('div', { class: 'st', 'data-st': `${i}-${field}`, role: 'group', 'aria-label': label }, h('span', { class: 'st-l' }, label), h('div', { class: 'st-c' }, less, out, more));
+    }
+
+    /** Change one item, redraw, and put the focus back on the control that was used. */
+    function change(i: number, f: (it: Item) => Item, refocus?: string) {
+      program.items[i] = f(program.items[i]);
+      commit();
+      if (refocus) itemsEl.querySelector<HTMLElement>(refocus)?.focus();
+    }
+
+    function render() {
+      itemsEl.replaceChildren(
+        ...program.items.map((item, i) => {
+          const ex = byId.get(item.id)!;
+          const tools = h('span', { class: 'it-tools' });
+          const up = h('button', { type: 'button', class: 'tool', 'aria-label': `${w.up}: ${ex.name}`, 'data-tool': `up-${i}` }, '↑');
+          const down = h('button', { type: 'button', class: 'tool', 'aria-label': `${w.down}: ${ex.name}`, 'data-tool': `down-${i}` }, '↓');
+          const rm = h('button', { type: 'button', class: 'tool rm', 'aria-label': fill(w.remove, { name: ex.name }) }, '×');
+          if (i === 0) up.setAttribute('disabled', '');
+          if (i === program.items.length - 1) down.setAttribute('disabled', '');
+          up.addEventListener('click', () => { program.items = move(program.items, i, i - 1); commit(); itemsEl.querySelector<HTMLElement>(`[data-tool="up-${i - 1}"]:not([disabled])`)?.focus() ?? itemsEl.querySelector<HTMLElement>(`[data-tool="down-${i - 1}"]`)?.focus(); });
+          down.addEventListener('click', () => { program.items = move(program.items, i, i + 1); commit(); itemsEl.querySelector<HTMLElement>(`[data-tool="down-${i + 1}"]:not([disabled])`)?.focus() ?? itemsEl.querySelector<HTMLElement>(`[data-tool="up-${i + 1}"]`)?.focus(); });
+          rm.addEventListener('click', () => { program.items.splice(i, 1); commit(); (itemsEl.querySelectorAll<HTMLElement>('.rm')[Math.min(i, program.items.length - 1)] ?? titleIn).focus(); });
+          tools.append(up, down, rm);
+          const li = h('li', { class: 'it' },
+            h('div', { class: 'it-top' }, h('span', { class: 'it-n num' }, n(i + 1)), h('span', { class: 'it-name' }, ex.name), tools),
+            h('div', { class: 'steppers' }, ...DOSE_FIELDS.map((f) => stepper(item, i, f))),
+          );
+          if (item.side) {
+            const sides = h('div', { class: 'sides', role: 'group', 'aria-label': w.side });
+            (['each', 'left', 'right'] as Side[]).forEach((s) => {
+              const b = h('button', { type: 'button', 'aria-pressed': String(item.side === s), 'data-side': `${i}-${s}` }, w.sides[s]);
+              b.addEventListener('click', () => change(i, (it) => ({ ...it, side: s }), `[data-side="${i}-${s}"]`));
+              sides.append(b);
+            });
+            li.append(sides);
+          }
+          li.append(h('p', { class: 'it-dose' }, doseText(w.dose, item, n)));
+          return li;
+        }),
+      );
+      if (document.activeElement !== titleIn) titleIn.value = program.title;
+      if (document.activeElement !== noteIn) noteIn.value = program.note;
+      summary();
+      renderSaved();
+    }
+
+    function renderSaved() {
+      const saved = readSaved();
+      const list = $('[data-saved]');
+      $('[data-saved-none]').hidden = saved.length > 0;
+      list.replaceChildren(
+        ...saved.map((s, k) => {
+          const p = decode(s.code, all);
+          const name = s.name || w.savedList.untitled;
+          const open = h('button', { type: 'button', class: 's-open' }, h('span', { class: 's-name' }, name), h('span', { class: 's-meta num' }, p ? plural(p.items.length, w.countOne, w.savedList.items) : ''));
+          const del = h('button', { type: 'button', class: 'tool rm', 'aria-label': fill(w.savedList.delete, { name }) }, '×');
+          open.addEventListener('click', () => { if (p) { program = p; commit(); titleIn.focus(); } });
+          del.addEventListener('click', () => { const next = readSaved(); next.splice(k, 1); store.set(SAVED, JSON.stringify(next)); renderSaved(); });
+          return h('li', { class: 's-row' }, open, del);
+        }),
+      );
+    }
+
+    /* ------------------------------------------------------------ controls */
+    addButtons.forEach((b) => b.addEventListener('click', () => {
+      const id = b.dataset.add!;
+      const at = program.items.findIndex((i) => i.id === id);
+      if (at >= 0) program.items.splice(at, 1);
+      else program.items.push(defaultItem(byId.get(id)!));
+      commit();
+    }));
+    titleIn.addEventListener('input', () => { program.title = titleIn.value; commit(false); });
+    noteIn.addEventListener('input', () => { program.note = noteIn.value; commit(false); });
+    root.querySelectorAll<HTMLButtonElement>('[data-hl]').forEach((b) => b.addEventListener('click', () => { program.lang = b.dataset.hl as Program['lang']; commit(false); }));
+    openA.addEventListener('click', (e) => { if (!program.items.length) e.preventDefault(); });
+
+    $('[data-copy]').addEventListener('click', async () => {
+      try { await navigator.clipboard.writeText(new URL(handoutUrl(), location.href).href); say(w.copied); } catch { say(w.copyFailed); }
+    });
+    $('[data-save]').addEventListener('click', () => {
+      const code = encode(program);
+      const saved = readSaved().filter((s) => s.name !== program.title || !program.title);
+      saved.unshift({ name: program.title, code, at: new Date().toISOString() });
+      store.set(SAVED, JSON.stringify(saved.slice(0, 50)));
+      renderSaved();
+      say(w.saved);
+    });
+    const clearB = $<HTMLButtonElement>('[data-clear]');
+    let armed = 0;
+    clearB.addEventListener('click', () => {
+      if (!armed) {
+        clearB.textContent = w.clearSure;
+        armed = window.setTimeout(() => { armed = 0; clearB.textContent = w.clear; }, 3200);
+        return;
+      }
+      clearTimeout(armed); armed = 0; clearB.textContent = w.clear;
+      program = emptyProgram(program.lang);
+      commit();
+    });
+
+    // The language switch keeps the program.
+    document.querySelectorAll<HTMLAnchorElement>('a[data-lang]').forEach((a) => a.addEventListener('click', () => { a.href = a.href.split('#')[0] + location.hash; }));
+
+    render();
+
+    /* ------------------------------------------------------------ the library: filter and details */
+    const filter = $('[data-filter]');
+    filter.hidden = false;
+    const q = $<HTMLInputElement>('[data-q]', filter);
+    const chips = [...filter.querySelectorAll<HTMLButtonElement>('[data-region]')];
+    const tiles = [...root.querySelectorAll<HTMLElement>('[data-ex]')];
+    const count = $('[data-count]', filter);
+    const fold = (s: string) => s.toLowerCase().normalize('NFKD').replace(/[̀-ًͯ-ٟ]/g, '').replace(/ي/g, 'ی').replace(/ك/g, 'ک').replace(/‌/g, ' ');
+    const texts = tiles.map((t) => fold(t.dataset.text ?? ''));
+    let reg = '';
+    const apply = () => {
+      const words = fold(q.value).split(/\s+/).filter(Boolean);
+      let k = 0;
+      tiles.forEach((t, i) => {
+        const show = (!reg || t.dataset.region === reg) && words.every((x) => texts[i].includes(x));
+        t.hidden = !show;
+        if (show) k++;
+      });
+      count.textContent = fill(k === 1 ? count.dataset.one! : count.dataset.template!, { n: k });
+      $('[data-none]').hidden = k > 0;
+    };
+    q.addEventListener('input', apply);
+    chips.forEach((c) => c.addEventListener('click', () => {
+      reg = c.dataset.region ?? '';
+      chips.forEach((o) => o.setAttribute('aria-pressed', String(o === c)));
+      apply();
+    }));
+
+    // "How to do it" opens a sheet with the large figure instead of growing the tile.
+    const dlg = document.querySelector<HTMLDialogElement>('[data-dialog]');
+    if (dlg && typeof dlg.showModal === 'function') {
+      let current = '';
+      const dlgAdd = $<HTMLButtonElement>('[data-dlg-add]', dlg);
+      const syncAdd = () => {
+        const on = program.items.some((i) => i.id === current);
+        dlgAdd.textContent = on ? w.added : w.add;
+        dlgAdd.setAttribute('aria-pressed', String(on));
+      };
+      tiles.forEach((t) => {
+        const how = $<HTMLDetailsElement>('[data-how]', t);
+        how.querySelector('summary')!.addEventListener('click', (e) => {
+          e.preventDefault();
+          current = t.dataset.ex!;
+          $('[data-dlg-fig]', dlg).innerHTML = $('.figure', t).innerHTML.replace(/id="fig-/g, 'id="dlg-fig-').replace(/url\(#fig-/g, 'url(#dlg-fig-');
+          $('[data-dlg-title]', dlg).textContent = $('.name', t).textContent;
+          $('[data-dlg-meta]', dlg).textContent = $('.meta', t).textContent;
+          $('[data-dlg-body]', dlg).replaceChildren($('.how-body', t).cloneNode(true));
+          syncAdd();
+          dlg.showModal();
+        });
+      });
+      dlgAdd.addEventListener('click', () => { root.querySelector<HTMLButtonElement>(`[data-add="${current}"]`)?.click(); syncAdd(); });
+      $('[data-close]', dlg).addEventListener('click', () => dlg.close());
+      dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(); });
+    }
+  }
+</script>
+
+<style>
+  .head { padding-block: calc(var(--bar) + clamp(3rem, 9vw, 7rem)) clamp(2rem, 5vw, 3.5rem); }
+  .head .wrap { display: grid; gap: 1.4rem; }
+  .title { font-size: clamp(3.4rem, 10vw, 8.5rem); line-height: 0.92; }
+  :global(html[lang='fa']) .title { line-height: 1.3; }
+  .head .lede { max-width: 44rem; color: var(--fg); }
+  .fine { font-size: 0.86rem; color: var(--muted); max-width: 44rem; line-height: 1.7; }
+
+  .work { padding-block: 0 clamp(4rem, 9vw, 7rem); }
+  .grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(21rem, 27rem); gap: 2rem clamp(1.5rem, 4vw, 3.5rem); align-items: start; }
+
+  /* the filter strip, as on the tests page */
+  .filter { position: sticky; top: var(--stick); z-index: 2; transition: top 0.45s var(--ease); display: grid; grid-template-columns: minmax(10rem, 16rem) minmax(0, 1fr) auto; gap: 0.7rem 1rem; align-items: center; padding-block: 0.9rem; background: color-mix(in srgb, var(--paper) 97%, transparent); backdrop-filter: blur(6px); border-bottom: 1px solid var(--fg); }
+  .filter input { padding: 0.55rem 0.9rem; border: 1px solid var(--line); border-radius: 999px; background: transparent; }
+  .filter input:focus-visible { border-color: var(--fg); outline: 2px solid var(--lapis); outline-offset: 2px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+  .chips button { padding: 0.3rem 0.8rem; border: 1px solid var(--line); border-radius: 999px; background: transparent; font-size: 0.86rem; cursor: pointer; }
+  .chips button[aria-pressed='true'] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+  .count { font-size: 0.86rem; color: var(--muted); white-space: nowrap; }
+
+  /* the catalogue: plates on a hairline grid */
+  .tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .tile { position: relative; display: grid; grid-template-rows: auto auto 1fr auto; gap: 0.25rem; padding: 1rem 1rem 1.1rem; border-bottom: 1px solid var(--line); border-inline-end: 1px solid var(--line); color: var(--ink); }
+  .tile:nth-child(3n) { border-inline-end: 0; }
+  .figure { margin-inline: -0.4rem; margin-bottom: 0.3rem; }
+  .figure :global(svg) { width: 100%; height: auto; }
+  .name { font-size: 1.08rem; font-weight: 600; line-height: 1.35; }
+  .meta { font-size: 0.82rem; color: var(--muted); line-height: 1.6; }
+  .how summary { display: inline-block; margin-top: 0.4rem; font-size: 0.85rem; font-weight: 600; cursor: pointer; text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 0.25em; list-style: none; }
+  .how summary::-webkit-details-marker { display: none; }
+  .how summary:hover { text-decoration-color: currentColor; }
+  .how-body { display: grid; gap: 0.7rem; padding-top: 0.7rem; font-size: 0.92rem; line-height: 1.7; }
+  .steps { padding-inline-start: 1.2rem; display: grid; gap: 0.35rem; }
+  .steps li::marker { color: var(--muted); font-size: 0.85em; }
+  .label { font-weight: 600; }
+  .caution { padding-inline-start: 0.8rem; border-inline-start: 2px solid var(--madder); }
+  .add { justify-self: start; display: inline-flex; align-items: center; gap: 0.45rem; margin-top: 0.7rem; padding: 0.4rem 0.95rem 0.4rem 0.75rem; border: 1px solid var(--ink); border-radius: 999px; background: transparent; font-size: 0.88rem; font-weight: 600; cursor: pointer; transition: background 0.2s var(--ease), color 0.2s var(--ease); }
+  .add:hover { background: color-mix(in srgb, var(--ink) 6%, transparent); }
+  .add[aria-pressed='true'] { background: var(--ink); color: var(--paper); }
+  .plus { position: relative; width: 0.7rem; height: 0.7rem; }
+  .plus::before, .plus::after { content: ''; position: absolute; inset: 50% 0 auto; height: 1.5px; margin-top: -0.75px; background: currentColor; transition: transform 0.25s var(--ease); }
+  .plus::after { transform: rotate(90deg); }
+  .add[aria-pressed='true'] .plus::before { transform: translate(-0.1rem, 0.12rem) rotate(45deg) scaleX(0.5); }
+  .add[aria-pressed='true'] .plus::after { transform: translate(0.12rem, -0.02rem) rotate(-45deg); }
+  .add:focus-visible, .how summary:focus-visible { outline: 2px solid var(--lapis); outline-offset: 3px; }
+  .none { padding-block: 2rem; color: var(--muted); }
+
+  /* the program: a night sheet beside the catalogue */
+  .panel { position: sticky; top: calc(var(--stick) + 1rem); transition: top 0.45s var(--ease); max-height: calc(100vh - var(--stick) - 2rem); overflow: auto; overscroll-behavior: contain; display: grid; gap: 1.1rem; padding: clamp(1.3rem, 2.4vw, 1.8rem); margin-top: 1rem; scrollbar-width: thin; --muted: color-mix(in srgb, var(--ivory) 64%, var(--night)); --line: color-mix(in srgb, var(--ivory) 18%, transparent); }
+  .p-head { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; padding-bottom: 0.8rem; border-bottom: 1px solid var(--ivory); }
+  .p-title { font-size: 1.6rem; font-weight: 300; line-height: 1.2; }
+  .p-count { font-size: 0.88rem; color: var(--muted); }
+  .field { display: grid; gap: 0.35rem; }
+  .f-label { font-size: 0.8rem; color: var(--muted); }
+  .field input, .field textarea { width: 100%; padding: 0.55rem 0.7rem; border: 1px solid var(--line); border-radius: 4px; background: color-mix(in srgb, var(--ivory) 5%, transparent); color: var(--ivory); resize: vertical; }
+  .field input::placeholder, .field textarea::placeholder { color: color-mix(in srgb, var(--ivory) 42%, var(--night)); }
+  .field input:focus-visible, .field textarea:focus-visible { outline: 2px solid var(--saffron); outline-offset: 1px; border-color: transparent; }
+  .p-empty { font-size: 0.92rem; color: var(--muted); line-height: 1.7; padding-block: 0.4rem; }
+  .items { display: grid; counter-reset: none; }
+  .items :global(.it) { display: grid; gap: 0.7rem; padding-block: 0.95rem; border-top: 1px solid var(--line); }
+  .items :global(.it-top) { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 0.6rem; align-items: baseline; }
+  .items :global(.it-n) { color: var(--saffron); font-weight: 600; min-width: 1.1rem; }
+  .items :global(.it-name) { font-weight: 600; line-height: 1.4; }
+  .items :global(.it-tools) { display: flex; gap: 0.15rem; }
+  .panel :global(.tool) { width: 1.9rem; height: 1.9rem; display: inline-grid; place-items: center; border: 1px solid transparent; border-radius: 999px; background: transparent; color: var(--ivory); font-size: 1rem; line-height: 1; cursor: pointer; }
+  .panel :global(.tool:hover:not([disabled])) { border-color: var(--line); }
+  .panel :global(.tool[disabled]) { opacity: 0.25; cursor: default; }
+  .panel :global(.tool.rm:hover) { color: var(--saffron); }
+  .items :global(.steppers) { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.55rem 0.5rem; }
+  .items :global(.st) { display: grid; gap: 0.2rem; justify-items: center; }
+  .items :global(.st-l) { font-size: 0.74rem; color: var(--muted); text-align: center; line-height: 1.3; }
+  .items :global(.st-c) { display: grid; grid-template-columns: 1.9rem minmax(0, 1fr) 1.9rem; align-items: center; width: 100%; border: 1px solid var(--line); border-radius: 999px; }
+  .items :global(.st-b) { height: 1.7rem; border: 0; background: transparent; color: var(--ivory); cursor: pointer; font-size: 1rem; line-height: 1; border-radius: 999px; }
+  .items :global(.st-b:hover:not([disabled])) { color: var(--saffron); }
+  .items :global(.st-b[disabled]) { opacity: 0.25; cursor: default; }
+  .items :global(.st-v) { text-align: center; font-size: 0.95rem; }
+  .items :global(.st-v.off) { font-size: 0.74rem; color: var(--muted); }
+  .items :global(.sides) { display: flex; gap: 0.3rem; flex-wrap: wrap; }
+  .items :global(.sides button), .hl-buttons button { padding: 0.25rem 0.75rem; border: 1px solid var(--line); border-radius: 999px; background: transparent; color: var(--ivory); font-size: 0.82rem; cursor: pointer; }
+  .items :global(.sides button[aria-pressed='true']), .hl-buttons button[aria-pressed='true'] { background: var(--ivory); color: var(--night); border-color: var(--ivory); }
+  .items :global(.it-dose) { font-size: 0.85rem; color: var(--muted); line-height: 1.6; }
+  .panel :global(button:focus-visible) { outline: 2px solid var(--saffron); outline-offset: 2px; }
+  .hl { display: grid; gap: 0.45rem; padding-top: 0.9rem; border-top: 1px solid var(--line); }
+  .hl-buttons { display: flex; gap: 0.35rem; flex-wrap: wrap; }
+  .actions { display: grid; gap: 0.7rem; }
+  .open { justify-content: center; background: var(--saffron); border-color: var(--saffron); color: var(--ink); }
+  .open:hover { background: transparent; color: var(--saffron); }
+  .open[aria-disabled] { opacity: 0.35; pointer-events: none; }
+  .open:focus-visible { outline: 2px solid var(--ivory); outline-offset: 3px; }
+  .small-actions { display: flex; gap: 0.4rem; flex-wrap: wrap; }
+  .ghost-btn { padding: 0.45rem 0.9rem; border: 1px solid var(--line); border-radius: 999px; background: transparent; color: var(--ivory); font-size: 0.85rem; cursor: pointer; }
+  .ghost-btn:hover { border-color: var(--ivory); }
+  .status { min-height: 1.4em; font-size: 0.85rem; color: var(--peridot); }
+  .saved { display: grid; gap: 0.5rem; padding-top: 0.9rem; border-top: 1px solid var(--line); }
+  .s-title { font-size: 0.8rem; font-weight: 500; color: var(--muted); }
+  .s-list :global(.s-row) { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; border-bottom: 1px solid var(--line); }
+  .s-list :global(.s-open) { display: flex; justify-content: space-between; gap: 1rem; padding: 0.5rem 0; border: 0; background: transparent; color: var(--ivory); text-align: start; cursor: pointer; font-size: 0.92rem; }
+  .s-list :global(.s-open:hover .s-name) { color: var(--saffron); }
+  .s-list :global(.s-meta) { color: var(--muted); font-size: 0.82rem; white-space: nowrap; }
+  .s-none { font-size: 0.85rem; color: var(--muted); line-height: 1.6; }
+
+  .mbar { display: none; }
+
+  /* details sheet */
+  .dlg { width: min(100% - 2rem, 42rem); max-height: calc(100dvh - 2rem); padding: 0; border: 0; border-radius: 2px; background: var(--paper); color: var(--ink); box-shadow: 0 30px 80px -20px rgba(15, 26, 69, 0.45); }
+  .dlg::backdrop { background: color-mix(in srgb, var(--night) 55%, transparent); }
+  .dlg-in { position: relative; display: grid; gap: 0.7rem; padding: clamp(1.2rem, 3vw, 2rem); }
+  .dlg-close { position: absolute; inset-block-start: 0.7rem; inset-inline-end: 0.7rem; width: 2.2rem; height: 2.2rem; border: 1px solid var(--line); border-radius: 999px; background: var(--paper); font-size: 1.2rem; cursor: pointer; }
+  .dlg-fig :global(svg) { width: 100%; max-width: 30rem; height: auto; margin-inline: auto; }
+  .dlg-title { font-size: clamp(1.5rem, 3vw, 2.1rem); font-weight: 350; line-height: 1.25; }
+  .dlg :global(.how-body) { font-size: 1rem; }
+  .dlg-add { justify-self: start; margin-top: 0.4rem; }
+  .dlg-add[aria-pressed='true'] { background: transparent; color: var(--fg); }
+
+  @media (max-width: 1100px) {
+    .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .tile:nth-child(3n) { border-inline-end: 1px solid var(--line); }
+    .tile:nth-child(2n) { border-inline-end: 0; }
+  }
+  @media (max-width: 900px) {
+    .grid { grid-template-columns: minmax(0, 1fr); }
+    .filter { position: static; grid-template-columns: 1fr; }
+    .chips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-inline: calc(-1 * var(--gutter)); padding-inline: var(--gutter); }
+    .chips button { flex: none; }
+    .panel { position: static; max-height: none; overflow: visible; margin-top: 0; scroll-margin-top: calc(var(--bar) + 0.5rem); }
+    .mbar { position: sticky; bottom: 0; z-index: 3; display: flex; align-items: baseline; gap: 0.7rem; margin-top: 1.5rem; padding: 0.8rem var(--gutter); }
+    .mbar[hidden] { display: none; }
+    .m-title { font-weight: 600; }
+    .m-count { color: color-mix(in srgb, var(--ivory) 64%, var(--night)); }
+    .m-show { margin-inline-start: auto; color: var(--saffron); font-weight: 600; }
+  }
+  @media (max-width: 520px) {
+    .tile { padding: 0.8rem 0.6rem 0.9rem; }
+    .name { font-size: 0.98rem; }
+  }
+</style>

@@ -40,11 +40,11 @@ export type Tool = {
 export const TOOLS: readonly Tool[] = [
   { id: 'atlas', status: 'live', to: 'atlas/', langs: ['fa', 'tr', 'en'], nav: true },
   { id: 'tests', status: 'live', to: 'tests/', langs: ['fa', 'tr', 'en'], nav: true },
+  { id: 'exercises', status: 'live', to: 'exercises/', langs: ['fa', 'tr', 'en'], nav: true },
   { id: 'cases', status: 'live', to: 'cases/', langs: ['fa', 'tr', 'en'], nav: true },
   { id: 'lab', status: 'live', to: 'lab/', langs: ['fa', 'tr', 'en'], nav: true },
   { id: 'journal', status: 'live', to: 'journal/', langs: ['fa', 'tr', 'en'], nav: true },
   { id: 'biomana', status: 'live', to: 'https://biomana.don-aasd.workers.dev/', langs: ['fa'], nav: true },
-  { id: 'exercises', status: 'planned', langs: ['fa', 'tr', 'en'] },
   { id: 'desk', status: 'planned', langs: ['fa', 'tr', 'en'] },
 ];
 

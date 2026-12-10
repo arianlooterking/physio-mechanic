@@ -248,7 +248,9 @@ const contents = [
   .note { color: var(--muted); font-size: 0.92rem; }
 
   @media (max-width: 960px) {
-    .filter { grid-template-columns: 1fr; }
+    .filter { position: static; grid-template-columns: 1fr; }
+    .chips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-inline: calc(-1 * var(--gutter)); padding-inline: var(--gutter); }
+    .chips button { flex: none; }
     .split, .rom-link { grid-template-columns: 1fr; }
     .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .tiles li:not(:nth-child(4n + 1)) { border-inline-start: 0; }

@@ -7,7 +7,7 @@
  * - `steps` carry no numbers: how long to hold, how many times and how often live in `dose` alone, so that
  *   the program builder can change them without the words disagreeing.
  * - `dose.reps` of a stretch or a hold is the number of holds; `dose.holdSec` is the length of each.
- *   For an exercise done with one arm or leg, the dose is for each side.
+ *   For an exercise done with one arm or leg (`perSide`), the dose is for each side.
  * - `muscles` are keys of src/atlas/glossary/fa.json (English, lower case, no side). A muscle the atlas does
  *   not have (rectus abdominis, transversus abdominis, internal oblique, latissimus dorsi, multifidus,
  *   quadratus lumborum) is left out rather than named differently.
@@ -153,6 +153,7 @@ export const EXERCISES: readonly Exercise[] = [
     goal: 'stretch',
     position: 'sitting',
     equipment: 'chair',
+    perSide: true,
     steps: {
       en: [
         'Sit tall on a chair and hold the edge of the seat with the hand on the side you are stretching.',
@@ -196,6 +197,7 @@ export const EXERCISES: readonly Exercise[] = [
     goal: 'stretch',
     position: 'sitting',
     equipment: 'chair',
+    perSide: true,
     steps: {
       en: [
         'Sit tall on a chair and hold the edge of the seat with the hand on the side you are stretching.',
@@ -244,6 +246,7 @@ export const EXERCISES: readonly Exercise[] = [
     goal: 'mobility',
     position: 'standing',
     equipment: 'chair',
+    perSide: true,
     steps: {
       en: [
         'Stand beside a table or a sturdy chair and lean on it with your good hand.',
@@ -333,6 +336,7 @@ export const EXERCISES: readonly Exercise[] = [
     goal: 'strength',
     position: 'standing',
     equipment: 'band',
+    perSide: true,
     steps: {
       en: [
         'Tie the band firmly to a door handle at elbow height.',
@@ -416,6 +420,7 @@ export const EXERCISES: readonly Exercise[] = [
     goal: 'stretch',
     position: 'standing',
     equipment: 'none',
+    perSide: true,
     steps: {
       en: [
         'Stand or sit tall with your shoulders relaxed.',
@@ -459,6 +464,7 @@ export const EXERCISES: readonly Exercise[] = [
     goal: 'strength',
     position: 'standing',
     equipment: 'wall',
+    perSide: true,
     steps: {
       en: [
         'Stand side-on to a wall or door frame, with your exercising arm nearest to it.',
@@ -502,6 +508,7 @@ export const EXERCISES: readonly Exercise[] = [
     goal: 'strength',
     position: 'standing',
     equipment: 'wall',
+    perSide: true,
     steps: {
       en: [
         'Stand at the edge of a door frame or the corner of a wall, so that your exercising hand can rest against it.',
@@ -587,6 +594,7 @@ export const EXERCISES: readonly Exercise[] = [
     goal: 'strength',
     position: 'sitting',
     equipment: 'weight',
+    perSide: true,
     steps: {
       en: [
         'Sit with your forearm resting on a table or your thigh, palm down, and your hand over the edge.',
@@ -630,6 +638,7 @@ export const EXERCISES: readonly Exercise[] = [
     goal: 'stretch',
     position: 'standing',
     equipment: 'none',
+    perSide: true,
     steps: {
       en: [
         'Hold your arm out in front of you, elbow straight and palm facing up.',
@@ -670,6 +679,7 @@ export const EXERCISES: readonly Exercise[] = [
     goal: 'mobility',
     position: 'sitting',
     equipment: 'none',
+    perSide: true,
     steps: {
       en: [
         'Sit with your elbow resting on a table and your hand up, fingers straight and together.',
@@ -801,6 +811,7 @@ export const EXERCISES: readonly Exercise[] = [
     goal: 'control',
     position: 'quadruped',
     equipment: 'none',
+    perSide: true,
     steps: {
       en: [
         'Get on your hands and knees, hands under your shoulders and knees under your hips.',
@@ -844,6 +855,7 @@ export const EXERCISES: readonly Exercise[] = [
     goal: 'control',
     position: 'supine',
     equipment: 'none',
+    perSide: true,
     steps: {
       en: [
         'Lie on your back and raise your arms straight up towards the ceiling.',
@@ -887,6 +899,7 @@ export const EXERCISES: readonly Exercise[] = [
     goal: 'strength',
     position: 'side-lying',
     equipment: 'none',
+    perSide: true,
     steps: {
       en: [
         'Lie on your side with your elbow under your shoulder and your knees bent behind you.',
@@ -1015,6 +1028,7 @@ export const EXERCISES: readonly Exercise[] = [
     goal: 'strength',
     position: 'side-lying',
     equipment: 'none',
+    perSide: true,
     steps: {
       en: [
         'Lie on your side with your hips and knees bent and your heels in line with your buttocks.',
@@ -1055,6 +1069,7 @@ export const EXERCISES: readonly Exercise[] = [
     goal: 'strength',
     position: 'side-lying',
     equipment: 'none',
+    perSide: true,
     steps: {
       en: [
         'Lie on your side with your bottom knee bent for balance and your top leg straight.',
@@ -1095,6 +1110,7 @@ export const EXERCISES: readonly Exercise[] = [
     goal: 'stretch',
     position: 'kneeling',
     equipment: 'none',
+    perSide: true,
     steps: {
       en: [
         'Kneel on one knee on a soft surface, with the other foot flat on the floor in front of you.',
@@ -1138,6 +1154,7 @@ export const EXERCISES: readonly Exercise[] = [
     goal: 'stretch',
     position: 'supine',
     equipment: 'towel',
+    perSide: true,
     steps: {
       en: [
         'Lie on your back with both knees bent.',
@@ -1226,6 +1243,7 @@ export const EXERCISES: readonly Exercise[] = [
     goal: 'strength',
     position: 'supine',
     equipment: 'towel',
+    perSide: true,
     steps: {
       en: [
         'Lie on your back, or sit with your legs straight out in front of you.',
@@ -1269,6 +1287,7 @@ export const EXERCISES: readonly Exercise[] = [
     goal: 'strength',
     position: 'supine',
     equipment: 'none',
+    perSide: true,
     steps: {
       en: [
         'Lie on your back with one knee bent and the other leg straight.',
@@ -1312,6 +1331,7 @@ export const EXERCISES: readonly Exercise[] = [
     goal: 'strength',
     position: 'standing',
     equipment: 'band',
+    perSide: true,
     steps: {
       en: [
         'Tie the band firmly around a heavy table leg or a post at knee height.',
@@ -1358,6 +1378,7 @@ export const EXERCISES: readonly Exercise[] = [
     goal: 'strength',
     position: 'standing',
     equipment: 'step',
+    perSide: true,
     steps: {
       en: [
         'Stand facing the bottom stair or a low, sturdy step, holding the rail or a wall.',
@@ -1523,6 +1544,7 @@ export const EXERCISES: readonly Exercise[] = [
     goal: 'stretch',
     position: 'standing',
     equipment: 'wall',
+    perSide: true,
     steps: {
       en: [
         'Stand facing a wall with your hands on it at shoulder height.',
@@ -1566,6 +1588,7 @@ export const EXERCISES: readonly Exercise[] = [
     goal: 'balance',
     position: 'standing',
     equipment: 'chair',
+    perSide: true,
     steps: {
       en: [
         'Stand next to a kitchen counter or a sturdy chair that you can hold if you need to.',

@@ -165,6 +165,8 @@ export type Exercise = {
   caution?: T3;
   /** Main muscles worked, English anatomical names as in the atlas (e.g. "Gluteus maximus muscle"). */
   muscles: string[];
+  /** Done with one arm or leg at a time: the dose is for each side, and the builder can limit it to one side. */
+  perSide?: true;
   /** Default dose; the program builder lets her change it. */
   dose: { sets: number; reps?: number; holdSec?: number; perDay?: number; daysPerWeek?: number };
 };
