@@ -1,0 +1,683 @@
+---
+/**
+ * One case study. The player shows one step at a time (night surface); without JavaScript, and in print,
+ * the whole case is written out below it with every answer's grade and reasoning folded in <details>.
+ * Logic lives in src/clinic/case-player.ts; this page only paints the state it gets from there.
+ */
+import Base from '../../../layouts/Base.astro';
+import Arrow from '../../../components/Arrow.astro';
+import { LANG_CODES, type Lang } from '../../../i18n/langs';
+import { fill, href } from '../../../i18n';
+import { cases as dict } from '../../../i18n/dict/cases';
+import { tests } from '../../../i18n/dict/tests';
+import { CASE_STUDIES } from '../../../clinic/data/cases';
+import { outline } from '../../../clinic/case-player';
+import { formats, sourceHref } from '../../../clinic/catalog';
+import type { CaseStudy } from '../../../clinic/types';
+
+export function getStaticPaths() {
+  return LANG_CODES.flatMap((lang) => CASE_STUDIES.map((c, i) => ({ params: { lang, case: c.id }, props: { c, i } })));
+}
+const lang = Astro.params.lang as Lang;
+const { c, i } = Astro.props as { c: CaseStudy; i: number };
+const d = dict[lang];
+const region = tests[lang].region;
+const f = formats(lang);
+const n = c.steps.length;
+const next = CASE_STUDIES[i + 1];
+const others = CASE_STUDIES.filter((o) => o.id !== c.id);
+const grades = ['best', 'ok', 'poor'] as const;
+const heading = (s: CaseStudy['steps'][number]) => (s.kind === 'read' ? s.title[lang] : s.prompt[lang]);
+const words = {
+  railStep: d.player.railStep,
+  summary: d.player.summary,
+  grade: d.grade,
+  found: d.player.found,
+  poorOne: d.player.poorOne,
+  poorMany: d.player.poorMany,
+  showOthers: d.player.showOthers,
+  hideOthers: d.player.hideOthers,
+  line: d.end.line,
+};
+---
+<Base lang={lang} path={`cases/${c.id}/`} title={`${c.title[lang]} · ${d.index.title}`} description={c.summary[lang]} tone="paper">
+  <section class="paper head" data-ground="quiet">
+    <div class="wrap">
+      <p class="crumb"><a class="link" href={href(lang, 'cases/')}>{d.index.title}</a><span aria-hidden="true"> / </span><span>{region[c.region]}</span></p>
+      <h1 class="display name">{c.title[lang]}</h1>
+      <p class="facts">{region[c.region]}<span aria-hidden="true"> · </span>{fill(lang, d.index.minutes, { n: c.minutes })}<span aria-hidden="true"> · </span>{fill(lang, d.index.steps, { n })}</p>
+      <div class="intro">
+        <div class="presentation">
+          <h2 class="eyebrow">{d.player.patient}</h2>
+          <p>{c.presentation[lang]}</p>
+        </div>
+        <p class="invented"><strong class="tag">{d.player.invented}</strong><span>{d.player.inventedLine}</span></p>
+      </div>
+    </div>
+  </section>
+
+  <section
+    class="night player"
+    data-ground="quiet"
+    aria-label={c.title[lang]}
+    data-player
+    data-lang={lang}
+    data-shape={JSON.stringify(outline(c))}
+    data-words={JSON.stringify(words)}
+    hidden
+  >
+    <nav class="rail-strip" aria-label={d.player.rail}>
+      <div class="wrap">
+        <ol class="rail" role="list">
+          {c.steps.map((_, k) => (
+            <li><button type="button" class="tick" data-go={k} aria-label={fill(lang, d.player.railStep, { k: k + 1 })} disabled></button></li>
+          ))}
+          <li class="rail-end"><button type="button" class="tick end-tick" data-go={n} aria-label={d.player.summary} disabled></button></li>
+        </ol>
+      </div>
+    </nav>
+
+    <div class="wrap play-grid" data-grid>
+      <div class="stage">
+        <p class="resumed" data-resumed hidden>{d.player.resumed}</p>
+        {c.steps.map((s, k) => (
+          <article class="step" data-step={k} data-kind={s.kind} hidden>
+            <p class="eyebrow">{fill(lang, d.player.step, { k: k + 1, n })}{s.kind !== 'read' && <span> · {d.player.kind[s.kind]}</span>}</p>
+            <h2 class="display q" tabindex="-1" data-heading>{heading(s)}</h2>
+            {s.kind === 'read' ? (
+              <p class="body">{s.body[lang]}</p>
+            ) : (
+              <>
+                <p class="hint">{s.kind === 'multi' ? d.player.hintMulti : d.player.hintChoose}</p>
+                <ol class="opts" role="list">
+                  {s.options.map((o) => (
+                    <li class="opt" data-opt={o.id} data-grade={o.grade}>
+                      <button type="button" class="pick" aria-pressed={s.kind === 'multi' ? 'false' : undefined}>
+                        <span class="box" aria-hidden="true"></span>
+                        <span class="otext">{o.text[lang]}</span>
+                      </button>
+                      <div class="verdict" hidden>
+                        <p class="marks">
+                          <span class="grade" data-grade={o.grade}><i aria-hidden="true"></i>{d.grade[o.grade]}</span>
+                          <span class="yours">{d.player.yours}</span>
+                          <span class="missed">{d.player.missed}</span>
+                        </p>
+                        <p class="fb">{o.feedback[lang]}</p>
+                      </div>
+                    </li>
+                  ))}
+                </ol>
+                {s.kind === 'multi' && (
+                  <p class="result" data-result hidden><span class="grade" data-grade=""><i aria-hidden="true"></i><span data-grade-word></span></span> <span data-result-text></span></p>
+                )}
+                <button type="button" class="ghost others" data-others aria-expanded="false" hidden>{d.player.showOthers}</button>
+                {s.then && (
+                  <div class="then" data-then hidden>
+                    <p class="eyebrow">{d.player.then}</p>
+                    <p>{s.then[lang]}</p>
+                  </div>
+                )}
+              </>
+            )}
+            <div class="actions">
+              {s.kind === 'multi' && <button type="button" class="btn" data-check disabled>{d.player.check}</button>}
+              <button type="button" class="btn" data-continue hidden={s.kind !== 'read'}>{d.player.continue}<Arrow /></button>
+            </div>
+          </article>
+        ))}
+
+        <article class="step end" data-step={n} hidden>
+          <p class="eyebrow">{d.end.eyebrow}</p>
+          <h2 class="display q" tabindex="-1" data-heading data-end-line>{d.end.eyebrow}</h2>
+          <dl class="counts">
+            {grades.map((g) => (
+              <div>
+                <dt><span class="grade" data-grade={g}><i aria-hidden="true"></i>{d.grade[g]}</span></dt>
+                <dd class="num" data-count={g}>{f.whole(0)}</dd>
+              </div>
+            ))}
+          </dl>
+          <h3 class="eyebrow every-title">{d.end.every}</h3>
+          <ol class="every" role="list">
+            {c.steps.map((s, k) => s.kind !== 'read' && (
+              <li data-every={k}>
+                <button type="button" data-go={k}>
+                  <span class="en num">{f.whole(k + 1)}</span>
+                  <span class="ep">{s.prompt[lang]}</span>
+                  <span class="ea" data-answer></span>
+                  <span class="grade" data-grade=""><i aria-hidden="true"></i><span data-grade-word></span></span>
+                </button>
+              </li>
+            ))}
+          </ol>
+          <div class="actions">
+            {next
+              ? <a class="btn" href={href(lang, `cases/${next.id}/`)}>{d.end.next}<Arrow /></a>
+              : <a class="btn" href={href(lang, 'cases/')}>{d.end.all}<Arrow /></a>}
+            <button type="button" class="btn ghost" data-restart>{d.player.restart}</button>
+          </div>
+        </article>
+      </div>
+
+      <aside class="trail" data-trail>
+        <h2 class="eyebrow">{d.player.decisions}</h2>
+        <p class="none" data-none>{d.player.noDecisions}</p>
+        <ol role="list">
+          {c.steps.map((s, k) => s.kind !== 'read' && (
+            <li data-for={k} hidden>
+              <button type="button" data-go={k}>
+                <span class="tp">{s.prompt[lang]}</span>
+                <span class="grade" data-grade=""><i aria-hidden="true"></i><span data-grade-word></span></span>
+              </button>
+            </li>
+          ))}
+        </ol>
+        <div class="trail-buttons">
+          <button type="button" class="ghost" data-back>{d.player.back}</button>
+          <button type="button" class="ghost" data-restart>{d.player.restart}</button>
+        </div>
+      </aside>
+    </div>
+    <p class="visually-hidden" aria-live="polite" data-live></p>
+  </section>
+
+  <section class="paper whole" data-static data-ground="quiet" aria-labelledby="whole-title">
+    <div class="wrap">
+      <h2 class="display h3 sub" id="whole-title">{d.whole.title}</h2>
+      <p class="whole-lede">{d.whole.lede}</p>
+      <ol class="all" role="list">
+        {c.steps.map((s, k) => (
+          <li>
+            <span class="sn num">{f.whole(k + 1)}</span>
+            <div class="sb">
+              {s.kind !== 'read' && <p class="eyebrow">{d.player.kind[s.kind]}</p>}
+              <h3 class="st">{heading(s)}</h3>
+              {s.kind === 'read' ? (
+                <p class="sbody">{s.body[lang]}</p>
+              ) : (
+                <>
+                  <ul class="sopts" role="list">
+                    {s.options.map((o) => (
+                      <li>
+                        <details>
+                          <summary>{o.text[lang]}</summary>
+                          <p class="grade" data-grade={o.grade}><i aria-hidden="true"></i>{d.grade[o.grade]}</p>
+                          <p class="sfb">{o.feedback[lang]}</p>
+                        </details>
+                      </li>
+                    ))}
+                  </ul>
+                  {s.then && (
+                    <details class="sthen">
+                      <summary>{d.player.then}</summary>
+                      <p>{s.then[lang]}</p>
+                    </details>
+                  )}
+                </>
+              )}
+            </div>
+          </li>
+        ))}
+      </ol>
+    </div>
+  </section>
+
+  <section class="paper close" data-close data-ground="quiet" aria-labelledby="take-title">
+    <div class="wrap close-grid">
+      <div>
+        <h2 class="display h3 sub" id="take-title">{d.end.takeaways}</h2>
+        <ol class="take" role="list">
+          {c.takeaways[lang].map((t, k) => (
+            <li><span class="tn num">{f.whole(k + 1)}</span><p>{t}</p></li>
+          ))}
+        </ol>
+      </div>
+      <aside class="refs">
+        <h2 class="eyebrow">{d.end.sources}</h2>
+        <ul role="list">
+          {c.sources.map((s) => (
+            <li class="fine"><span dir="ltr">{sourceHref(s) ? <a class="link" href={sourceHref(s)} target="_blank" rel="noopener">{s.cite}</a> : s.cite}</span></li>
+          ))}
+        </ul>
+      </aside>
+    </div>
+  </section>
+
+  <nav class="paper more" data-ground="quiet" aria-label={d.end.all}>
+    <div class="wrap">
+      <h2 class="eyebrow"><a class="link" href={href(lang, 'cases/')}>{d.end.all}</a></h2>
+      <ul role="list">
+        {others.map((o) => <li><a class="link" href={href(lang, `cases/${o.id}/`)}>{o.title[lang]}</a></li>)}
+      </ul>
+    </div>
+  </nav>
+</Base>
+
+<script>
+  import { fill, num } from '../../../i18n';
+  import type { Lang } from '../../../i18n/langs';
+  import {
+    back, check, choose, goTo, gradeMulti, isEnd, newState, next, parse, serialize, stepGrade, storageKey, summarize,
+    type CaseShape, type Grade, type PlayerState,
+  } from '../../../clinic/case-player';
+
+  type Words = {
+    railStep: string; summary: string; grade: Record<Grade, string>; found: string; poorOne: string; poorMany: string;
+    showOthers: string; hideOthers: string; line: string;
+  };
+
+  const root = document.querySelector<HTMLElement>('[data-player]');
+  if (root) {
+    const lang = root.dataset.lang as Lang;
+    const shape: CaseShape = JSON.parse(root.dataset.shape!);
+    const w: Words = JSON.parse(root.dataset.words!);
+    const key = storageKey(shape.id);
+    const n = shape.steps.length;
+    const one = <T extends HTMLElement>(sel: string, el: ParentNode = root) => el.querySelector<T>(sel)!;
+    const all = <T extends HTMLElement>(sel: string, el: ParentNode = root) => [...el.querySelectorAll<T>(sel)];
+    const steps = all<HTMLElement>('[data-step]');
+    const ticks = all<HTMLButtonElement>('.rail [data-go]');
+    const live = one<HTMLElement>('[data-live]');
+    const resumed = one<HTMLElement>('[data-resumed]');
+    const close = document.querySelector<HTMLElement>('[data-close]');
+
+    const load = () => {
+      try { return localStorage.getItem(key); } catch { return null; }
+    };
+    const save = () => {
+      try {
+        const pristine = state.at === 0 && state.reached === 0 && Object.keys(state.answers).length === 0;
+        if (pristine) localStorage.removeItem(key);
+        else localStorage.setItem(key, serialize(state));
+      } catch { /* private mode or full: the player still works, it just forgets */ }
+    };
+
+    let state: PlayerState = parse(shape, load()) ?? newState();
+    /** Ticked options of a multi step before "Check"; not stored. */
+    const drafts = new Map<string, Set<string>>();
+    /** Steps whose other answers are unfolded. */
+    const unfolded = new Set<string>();
+
+    const paintGrade = (el: HTMLElement, g: Grade | null) => {
+      el.dataset.grade = g ?? '';
+      one<HTMLElement>('[data-grade-word]', el).textContent = g ? w.grade[g] : '';
+    };
+    const picksOf = (stepId: string): string[] => {
+      const a = state.answers[stepId];
+      return a === undefined ? [...(drafts.get(stepId) ?? [])] : Array.isArray(a) ? a : [a];
+    };
+    const multiLine = (r: ReturnType<typeof gradeMulti>) =>
+      fill(lang, w.found, { found: r.found, total: r.bestTotal }) +
+      (r.poorPicked ? ' ' + fill(lang, r.poorPicked === 1 ? w.poorOne : w.poorMany, { n: r.poorPicked }) : '');
+    const announce = (text: string) => {
+      live.textContent = '';
+      requestAnimationFrame(() => (live.textContent = text));
+    };
+
+    const paintStep = (k: number) => {
+      const step = shape.steps[k];
+      const el = steps[k];
+      if (step.kind === 'read') return;
+      const answered = state.answers[step.id] !== undefined;
+      const picks = picksOf(step.id);
+      const result = step.kind === 'multi' && answered ? gradeMulti(step, picks) : null;
+      const open = unfolded.has(step.id);
+      let folded = 0;
+      el.dataset.answered = String(answered);
+      all<HTMLElement>('[data-opt]', el).forEach((li) => {
+        const id = li.dataset.opt!;
+        const picked = picks.includes(id);
+        const missed = !!result?.marks.find((m) => m.id === id)?.missed;
+        if (answered && !picked && !missed) folded++;
+        const shown = answered && (picked || missed || open);
+        li.dataset.picked = String(picked);
+        li.dataset.missed = String(missed);
+        li.dataset.shown = String(shown);
+        one<HTMLElement>('.verdict', li).hidden = !shown;
+        const b = one<HTMLButtonElement>('.pick', li);
+        if (step.kind === 'multi') b.setAttribute('aria-pressed', String(picked));
+        b.setAttribute('aria-disabled', String(answered));
+      });
+      const others = one<HTMLButtonElement>('[data-others]', el);
+      others.hidden = !answered || folded === 0;
+      others.setAttribute('aria-expanded', String(open));
+      others.textContent = open ? w.hideOthers : w.showOthers;
+      const then = el.querySelector<HTMLElement>('[data-then]');
+      if (then) then.hidden = !answered;
+      one<HTMLElement>('[data-continue]', el).hidden = !answered;
+      const checkBtn = el.querySelector<HTMLButtonElement>('[data-check]');
+      if (checkBtn) {
+        checkBtn.hidden = answered;
+        checkBtn.disabled = picks.length === 0;
+      }
+      const res = el.querySelector<HTMLElement>('[data-result]');
+      if (res) {
+        res.hidden = !result;
+        if (result) {
+          paintGrade(one('.grade', res), result.grade);
+          one<HTMLElement>('[data-result-text]', res).textContent = multiLine(result);
+        }
+      }
+    };
+
+    const paintEnd = () => {
+      const sum = summarize(shape, state);
+      one<HTMLElement>('[data-end-line]').textContent = fill(lang, w.line, { best: sum.best, total: sum.decisions });
+      (['best', 'ok', 'poor'] as const).forEach((g) => (one<HTMLElement>(`[data-count="${g}"]`).textContent = num(lang, sum[g])));
+      all<HTMLElement>('[data-every]').forEach((li) => {
+        const k = Number(li.dataset.every);
+        const step = shape.steps[k];
+        paintGrade(one('.grade', li), stepGrade(step, state));
+        const picks = step.kind === 'read' ? [] : picksOf(step.id);
+        one<HTMLElement>('[data-answer]', li).textContent =
+          step.kind === 'multi'
+            ? multiLine(gradeMulti(step, picks))
+            : picks.map((id) => steps[k].querySelector(`[data-opt="${CSS.escape(id)}"] .otext`)?.textContent ?? '').join('');
+      });
+    };
+
+    const render = (focus = false) => {
+      const end = isEnd(shape, state);
+      steps.forEach((el, k) => (el.hidden = k !== state.at));
+      if (end) paintEnd();
+      else paintStep(state.at);
+      one<HTMLElement>('[data-grid]').dataset.end = String(end);
+
+      ticks.forEach((t, k) => {
+        const isSummary = k === n;
+        const g = isSummary ? null : stepGrade(shape.steps[k], state);
+        t.disabled = k > state.reached;
+        t.dataset.grade = g ?? (k < state.reached ? 'read' : '');
+        if (k === state.at) t.setAttribute('aria-current', 'step');
+        else t.removeAttribute('aria-current');
+        const label = isSummary ? w.summary : fill(lang, w.railStep, { k: k + 1 }) + (g ? `: ${w.grade[g]}` : '');
+        t.setAttribute('aria-label', label);
+        t.title = label;
+      });
+
+      let any = false;
+      all<HTMLElement>('[data-trail] [data-for]').forEach((li) => {
+        const k = Number(li.dataset.for);
+        const g = stepGrade(shape.steps[k], state);
+        li.hidden = !g;
+        if (g) any = true;
+        li.dataset.current = String(k === state.at);
+        paintGrade(one('.grade', li), g);
+      });
+      one<HTMLElement>('[data-none]').hidden = any;
+      one<HTMLButtonElement>('[data-back]').disabled = state.at === 0;
+      if (close) close.hidden = state.reached < n;
+
+      if (focus) {
+        const el = steps[state.at];
+        one<HTMLElement>('[data-heading]', el).focus({ preventScroll: true });
+        const top = el.getBoundingClientRect().top;
+        const below = one<HTMLElement>('.rail-strip').getBoundingClientRect().bottom;
+        if (top < below || top > window.innerHeight * 0.5) el.scrollIntoView({ block: 'start' });
+      }
+    };
+
+    const move = (to: PlayerState) => {
+      state = to;
+      resumed.hidden = true;
+      save();
+      render(true);
+    };
+
+    root.addEventListener('click', (e) => {
+      const b = (e.target as Element).closest<HTMLButtonElement>('button');
+      if (!b || !root.contains(b) || b.disabled) return;
+      if (b.dataset.go !== undefined) return move(goTo(shape, state, Number(b.dataset.go)));
+      if (b.matches('[data-continue]')) return move(next(shape, state));
+      if (b.matches('[data-back]')) return move(back(state));
+      if (b.matches('[data-restart]')) {
+        drafts.clear();
+        unfolded.clear();
+        return move(newState());
+      }
+      const step = shape.steps[state.at];
+      if (!step || step.kind === 'read') return;
+      if (b.matches('[data-others]')) {
+        if (unfolded.has(step.id)) unfolded.delete(step.id);
+        else unfolded.add(step.id);
+        return render();
+      }
+      if (b.matches('[data-check]')) {
+        state = check(shape, state, picksOf(step.id));
+        save();
+        render();
+        const r = gradeMulti(step, picksOf(step.id));
+        announce(`${w.grade[r.grade]}. ${multiLine(r)}`);
+        return;
+      }
+      const li = b.closest<HTMLElement>('[data-opt]');
+      if (!li || state.answers[step.id] !== undefined) return;
+      const id = li.dataset.opt!;
+      resumed.hidden = true;
+      if (step.kind === 'multi') {
+        const set = drafts.get(step.id) ?? new Set<string>();
+        if (set.has(id)) set.delete(id);
+        else set.add(id);
+        drafts.set(step.id, set);
+        return render();
+      }
+      state = choose(shape, state, id);
+      save();
+      render();
+      const g = stepGrade(step, state);
+      if (g) announce(`${w.grade[g]}. ${one<HTMLElement>('.fb', li).textContent ?? ''}`);
+    });
+
+    // Print the whole case with every answer open, not the player.
+    const folds = [...document.querySelectorAll<HTMLDetailsElement>('[data-static] details')];
+    let wasOpen: boolean[] = [];
+    window.addEventListener('beforeprint', () => {
+      wasOpen = folds.map((x) => x.open);
+      folds.forEach((x) => (x.open = true));
+    });
+    window.addEventListener('afterprint', () => folds.forEach((x, k) => (x.open = wasOpen[k] ?? false)));
+
+    root.hidden = false;
+    document.querySelector<HTMLElement>('[data-static]')?.setAttribute('hidden', '');
+    resumed.hidden = state.at === 0 && state.reached === 0 && Object.keys(state.answers).length === 0;
+    render();
+  }
+</script>
+
+<style>
+  .head { padding-block: calc(var(--bar) + clamp(2.5rem, 7vw, 5rem)) clamp(2.5rem, 6vw, 4rem); }
+  .head .wrap { display: grid; gap: 1.2rem; }
+  .crumb { font-size: 0.92rem; color: var(--muted); }
+  .crumb a { color: inherit; }
+  .name { font-size: clamp(2.6rem, 6.4vw, 5.6rem); line-height: 1; max-width: 22ch; }
+  :global(html[lang='fa']) .name { line-height: 1.4; }
+  .facts { font-weight: 600; font-size: 0.95rem; }
+  .intro { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); gap: 1.5rem clamp(2rem, 6vw, 6rem); align-items: start; margin-top: 1rem; padding-top: 1.4rem; border-top: 1px solid var(--fg); }
+  .presentation { display: grid; gap: 0.7rem; }
+  .presentation p { font-size: clamp(1.15rem, 1.7vw, 1.42rem); line-height: 1.6; max-width: 44rem; text-wrap: pretty; }
+  :global(html[lang='fa']) .presentation p { line-height: 2; }
+  .invented { display: grid; gap: 0.6rem; justify-items: start; padding-top: 0.3rem; font-size: 0.92rem; color: var(--muted); text-wrap: pretty; }
+  .tag { padding: 0.25rem 0.8rem; border-radius: 999px; background: var(--saffron); color: var(--ink); font-size: 0.85rem; font-weight: 600; }
+
+  /* ---- the player ---- */
+  .player { padding-block: 0 clamp(4rem, 9vw, 7rem); }
+  .rail-strip {
+    position: sticky; top: var(--stick); z-index: 3; transition: top 0.45s var(--ease);
+    background: color-mix(in srgb, var(--night) 94%, transparent); backdrop-filter: blur(6px); border-bottom: 1px solid var(--line);
+  }
+  .rail { display: flex; gap: 3px; padding-block: 0.55rem; }
+  .rail li { flex: 1; }
+  .rail .rail-end { flex: 0 0 2rem; }
+  .tick { position: relative; display: block; inline-size: 100%; block-size: 2rem; padding: 0; border: 0; background: none; cursor: pointer; }
+  .tick::before {
+    content: ''; position: absolute; inset-inline: 0; top: 50%; block-size: 4px; translate: 0 -50%;
+    background: var(--tick, var(--line)); transition: block-size 0.25s var(--ease), background 0.25s var(--ease);
+  }
+  .tick:disabled { cursor: default; }
+  .tick[data-grade='read'] { --tick: color-mix(in srgb, var(--ivory) 55%, transparent); }
+  .tick[data-grade='best'] { --tick: var(--peridot); }
+  .tick[data-grade='ok'] { --tick: var(--saffron); }
+  .tick[data-grade='poor'] { --tick: var(--madder); }
+  .tick:not(:disabled):hover::before { block-size: 8px; }
+  .tick[aria-current='step']::before { block-size: 12px; }
+  .tick[aria-current='step']:not([data-grade]),
+  .tick[aria-current='step'][data-grade=''] { --tick: var(--ivory); }
+  .end-tick::before { inset-inline: auto; inset-inline-start: 50%; inline-size: 12px; block-size: 12px; margin-inline-start: -6px; border-radius: 50%; background: transparent; border: 1.5px solid var(--line); }
+  .end-tick:not(:disabled)::before { border-color: var(--ivory); }
+  .end-tick[aria-current='step']::before { background: var(--ivory); block-size: 12px; }
+  .end-tick:not(:disabled):hover::before { block-size: 12px; background: var(--ivory); }
+
+  .play-grid { display: grid; grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr); gap: 3rem clamp(2rem, 6vw, 6rem); align-items: start; margin-top: clamp(2.5rem, 6vw, 4.5rem); }
+  .play-grid[data-end='true'] { grid-template-columns: minmax(0, 1fr); }
+  .play-grid[data-end='true'] .trail { display: none; }
+  .stage { display: grid; min-width: 0; }
+  .resumed { margin-bottom: 1.2rem; font-size: 0.9rem; color: var(--peridot); }
+  .step { display: grid; gap: 1.1rem; align-content: start; scroll-margin-top: calc(var(--stick) + 5.5rem); }
+  @media (prefers-reduced-motion: no-preference) {
+    .step:not([hidden]) { animation: step-in 0.55s var(--ease) both; }
+    .verdict:not([hidden]), .then:not([hidden]), .result:not([hidden]) { animation: fade-in 0.45s var(--ease) both; }
+  }
+  @keyframes step-in { from { opacity: 0; transform: translateY(0.8rem); } }
+  @keyframes fade-in { from { opacity: 0; } }
+  .q { font-size: clamp(1.75rem, 3.3vw, 2.8rem); line-height: 1.18; max-width: 40rem; text-wrap: balance; }
+  :global(html[lang='fa']) .q { line-height: 1.6; }
+  .q:focus { outline: none; }
+  .q:focus-visible { outline: 2px solid var(--accent); outline-offset: 6px; }
+  .body { font-size: clamp(1.08rem, 1.35vw, 1.22rem); line-height: 1.75; max-width: 42rem; text-wrap: pretty; }
+  :global(html[lang='fa']) .body { line-height: 2.1; }
+  .hint { font-size: 0.92rem; color: var(--muted); }
+
+  .opts { margin-top: 0.6rem; border-top: 1px solid var(--line); }
+  .opt { position: relative; border-bottom: 1px solid var(--line); }
+  .opt::before { content: ''; position: absolute; inset-block: -1px; inset-inline-start: 0; inline-size: 4px; background: transparent; transition: background 0.3s var(--ease); }
+  .opt[data-grade='best'] { --g: var(--peridot); }
+  .opt[data-grade='ok'] { --g: var(--saffron); }
+  .opt[data-grade='poor'] { --g: var(--madder); }
+  .opt[data-shown='true']::before { background: var(--g); }
+  .pick {
+    display: grid; grid-template-columns: 1.2rem minmax(0, 1fr); gap: 1.1rem; align-items: start; inline-size: 100%;
+    padding: 1.05rem 1.1rem; border: 0; background: transparent; color: var(--fg); text-align: start;
+    font-size: 1.04rem; line-height: 1.6; cursor: pointer; transition: background 0.25s var(--ease), color 0.25s var(--ease);
+  }
+  :global(html[lang='fa']) .pick { line-height: 1.95; }
+  .pick:hover:not([aria-disabled='true']) { background: color-mix(in srgb, var(--ivory) 6%, transparent); }
+  .pick:focus-visible { outline-offset: -2px; }
+  .pick[aria-disabled='true'] { cursor: default; }
+  .box { inline-size: 1.2rem; block-size: 1.2rem; margin-top: 0.25em; border: 1.5px solid color-mix(in srgb, var(--ivory) 60%, transparent); border-radius: 50%; transition: background 0.2s var(--ease), border-color 0.2s var(--ease); }
+  :global(html[lang='fa']) .box { margin-top: 0.45em; }
+  [data-kind='multi'] .box { border-radius: 3px; }
+  .opt[data-picked='true'] .box { background: var(--ivory); border-color: var(--ivory); box-shadow: inset 0 0 0 3px var(--night); }
+  .pick:hover:not([aria-disabled='true']) .box { border-color: var(--ivory); }
+  [data-answered='true'] .opt:not([data-shown='true']) .pick { color: var(--muted); }
+  .verdict { display: grid; gap: 0.5rem; padding: 0 1.1rem 1.3rem; padding-inline-start: calc(1.1rem + 1.2rem + 1.1rem); }
+  .marks { display: flex; flex-wrap: wrap; gap: 0.3rem 1.4rem; align-items: center; font-size: 0.9rem; }
+  .yours, .missed { color: var(--muted); }
+  .missed { color: var(--saffron); font-weight: 600; }
+  .opt:not([data-picked='true']) .yours, .opt:not([data-missed='true']) .missed { display: none; }
+  .fb { max-width: 40rem; text-wrap: pretty; }
+  .result { font-size: 1.05rem; display: flex; flex-wrap: wrap; gap: 0.3rem 1rem; align-items: center; }
+  .others { justify-self: start; }
+  .then { display: grid; gap: 0.5rem; margin-top: 0.8rem; padding-inline-start: 1.4rem; border-inline-start: 4px solid var(--ivory); }
+  .then p:last-child { font-size: 1.12rem; max-width: 40rem; text-wrap: pretty; }
+  .actions { display: flex; flex-wrap: wrap; gap: 0.8rem; margin-top: 1.4rem; }
+  .actions .btn:disabled { opacity: 0.4; cursor: default; }
+  .actions .btn:disabled:hover { background: var(--fg); color: var(--bg); }
+
+  /* A grade is always a word, with a mark in its colour like the rail's tick. */
+  .grade { display: inline-flex; align-items: center; gap: 0.55rem; font-weight: 600; white-space: nowrap; }
+  .grade i { inline-size: 1.2rem; block-size: 4px; background: var(--line); }
+  .grade[data-grade='best'] i { background: var(--peridot); }
+  .grade[data-grade='ok'] i { background: var(--saffron); }
+  .grade[data-grade='poor'] i { background: var(--madder); }
+
+  .ghost { padding: 0.45rem 0.95rem; border: 1px solid var(--line); border-radius: 999px; background: transparent; font-size: 0.88rem; cursor: pointer; }
+  .ghost:hover:not(:disabled) { border-color: var(--fg); }
+  .ghost:disabled { opacity: 0.4; cursor: default; }
+
+  .trail { display: grid; gap: 0.9rem; padding-top: 0.3rem; }
+  .trail ol { border-top: 1px solid var(--line); }
+  .trail li { border-bottom: 1px solid var(--line); }
+  .trail li button { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 1rem; align-items: start; inline-size: 100%; padding: 0.7rem 0.5rem; border: 0; background: transparent; text-align: start; font-size: 0.9rem; color: var(--muted); cursor: pointer; transition: background 0.25s var(--ease); }
+  .trail li button:hover { background: color-mix(in srgb, var(--ivory) 6%, transparent); }
+  .trail li[data-current='true'] button { color: var(--fg); }
+  .tp { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .trail .grade { font-size: 0.82rem; color: var(--fg); padding-top: 0.2em; }
+  .none { font-size: 0.9rem; color: var(--muted); }
+  .trail-buttons { display: flex; gap: 0.5rem; flex-wrap: wrap; margin-top: 0.4rem; }
+
+  .end .q { font-size: clamp(2.2rem, 4.6vw, 4rem); max-width: 22ch; }
+  .counts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 1.2rem 0 1.6rem; border-top: 1px solid var(--fg); max-width: 46rem; }
+  .counts div { display: flex; flex-direction: column-reverse; justify-content: flex-end; gap: 0.4rem; padding: 1rem 0 0.4rem; padding-inline-end: 1rem; }
+  .counts div + div { padding-inline-start: 1.2rem; border-inline-start: 1px solid var(--line); }
+  .counts dd { margin: 0; font-size: clamp(2.6rem, 5vw, 4rem); font-weight: 200; line-height: 1; }
+  .counts dt { font-size: 0.92rem; }
+  .every-title { margin-top: 1rem; }
+  .every { border-top: 1px solid var(--line); }
+  .every li { border-bottom: 1px solid var(--line); }
+  .every button {
+    display: grid; grid-template-columns: 2.2rem minmax(0, 1.1fr) minmax(0, 1fr) 9rem; gap: 0.4rem 1.6rem; align-items: start;
+    inline-size: 100%; padding: 1rem 0.6rem; border: 0; background: transparent; color: var(--fg); text-align: start; cursor: pointer;
+    transition: background 0.25s var(--ease);
+  }
+  .every button:hover { background: color-mix(in srgb, var(--ivory) 6%, transparent); }
+  .en { font-size: 1.3rem; font-weight: 300; line-height: 1.3; color: var(--lapis-soft); }
+  .ep { font-weight: 500; text-wrap: pretty; }
+  .ea { font-size: 0.92rem; color: var(--muted); text-wrap: pretty; }
+  .every .grade { font-size: 0.88rem; padding-top: 0.15em; }
+
+  /* ---- the whole case, without the player ---- */
+  .whole { padding-block: clamp(3.5rem, 8vw, 6rem); }
+  .sub { margin-bottom: 0.6rem; }
+  .whole-lede { color: var(--muted); margin-bottom: 1.6rem; }
+  .all { border-top: 1px solid var(--fg); }
+  .all > li { display: grid; grid-template-columns: 2.6rem minmax(0, 1fr); gap: 1rem; padding-block: 1.4rem; border-bottom: 1px solid var(--line); }
+  .sn { font-size: 1.5rem; font-weight: 300; line-height: 1.3; color: var(--lapis); }
+  .sb { display: grid; gap: 0.6rem; max-width: 48rem; }
+  .st { font-size: 1.2rem; font-weight: 600; line-height: 1.45; text-wrap: pretty; }
+  :global(html[lang='fa']) .st { line-height: 1.8; }
+  .sbody { text-wrap: pretty; }
+  .sopts { display: grid; border-top: 1px solid var(--line); }
+  .sopts li { border-bottom: 1px solid var(--line); }
+  .sopts summary, .sthen summary { padding: 0.6rem 0; cursor: pointer; text-wrap: pretty; }
+  .sopts details[open] { padding-bottom: 0.8rem; }
+  .sopts .grade { margin-block: 0.2rem 0.4rem; font-size: 0.9rem; }
+  .sopts .grade[data-grade='best'] i { background: var(--peridot-ink); }
+  .sfb { color: var(--muted); text-wrap: pretty; }
+  .sthen summary { font-weight: 600; }
+  .sthen p { padding-inline-start: 1rem; border-inline-start: 3px solid var(--fg); text-wrap: pretty; }
+
+  /* ---- takeaways and sources ---- */
+  .close { padding-block: clamp(3.5rem, 8vw, 6rem) 1rem; }
+  .close-grid { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 2.5rem clamp(2rem, 6vw, 6rem); align-items: start; }
+  .take { border-top: 1px solid var(--fg); margin-top: 0.6rem; }
+  .take li { display: grid; grid-template-columns: 2.6rem minmax(0, 1fr); gap: 1rem; padding-block: 1rem; border-bottom: 1px solid var(--line); }
+  .tn { font-size: 1.5rem; font-weight: 300; line-height: 1.3; color: var(--lapis); }
+  .take p { font-size: 1.08rem; text-wrap: pretty; }
+  .refs { display: grid; gap: 0.8rem; padding-top: 0.4rem; }
+  .refs ul { display: grid; gap: 0.8rem; }
+  .fine { font-size: 0.85rem; color: var(--muted); line-height: 1.6; }
+  .fine a { overflow-wrap: anywhere; }
+  .more { padding-block: 2rem 4rem; }
+  .more .wrap { display: grid; gap: 0.8rem; border-top: 1px solid var(--fg); padding-top: 1.4rem; }
+  .more ul { display: flex; flex-wrap: wrap; gap: 0.5rem 2rem; }
+
+  @media (max-width: 900px) {
+    .intro, .play-grid, .close-grid { grid-template-columns: minmax(0, 1fr); }
+    .invented { order: -1; padding-top: 0; }
+    .every button { grid-template-columns: 2rem minmax(0, 1fr); }
+    .ea, .every .grade { grid-column: 2; }
+  }
+  @media (max-width: 560px) {
+    .pick { padding-inline: 0.6rem; gap: 0.9rem; }
+    .verdict { padding-inline: 0.6rem; padding-inline-start: calc(0.6rem + 1.2rem + 0.9rem); }
+    .counts dd { font-size: 2.4rem; }
+    .actions .btn { flex: 1 1 auto; justify-content: center; }
+  }
+
+  @media print {
+    .player { display: none !important; }
+    .whole[hidden], .close[hidden] { display: block !important; }
+    .more { display: none; }
+    .sopts details::details-content { content-visibility: visible; block-size: auto; }
+  }
+</style>
